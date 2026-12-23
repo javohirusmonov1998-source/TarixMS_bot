@@ -6,102 +6,316 @@
 <title>Test</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#eef0f4;--card:#fff;--text:#111418;--muted:#66707c;--accent:#0f766e;--soft:#dff1ee;--ok:#1a7f4b}
-body.dark{--bg:#121417;--card:#1e2227;--text:#f0f2f4;--muted:#9aa4af;--accent:#2dbbab;--soft:#173532;--ok:#5fd394}
+:root{--bg:#eef0f4;--card:#fff;--text:#111418;--muted:#66707c;--accent:#0f766e;--soft:#dff1ee;--ok:#1a7f4b;--bad:#c2413b;--line:#e4e7eb}
+body.dark{--bg:#121417;--card:#1e2227;--text:#f0f2f4;--muted:#9aa4af;--soft:#23302f;--ok:#5fd394;--bad:#ff8a80;--line:#2c3238}
 *{box-sizing:border-box}
-body{margin:0;padding:16px 16px 100px;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
-h1{font-size:22px;margin:0 0 4px}.muted{color:var(--muted)}
-.card{background:var(--card);border-radius:18px;padding:18px;margin-top:12px}
-.stats{display:flex;gap:10px}.stats .card{flex:1}.stats b{font-size:24px;display:block;color:var(--accent)}
-button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:16px;cursor:pointer;background:var(--soft);color:var(--accent)}
-button.main{background:var(--accent);color:#fff}
-.topic{display:block;width:100%;text-align:left;margin-top:10px;background:var(--card);color:var(--text)}
-.topic span{display:block;font-weight:400;color:var(--muted);font-size:14px}
-.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 16px 20px;background:var(--card)}
-.bottom button{flex:1}
-.bar{height:6px;border-radius:3px;background:var(--soft);margin:10px 0}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
-.q{font-size:20px;font-weight:700}.a{font-size:20px;font-weight:700;color:var(--ok);border-top:1px solid var(--soft);margin-top:16px;padding-top:16px}
+body{margin:0;padding:14px 14px 110px;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
+body.big{zoom:1.15}
+h1{font-size:22px;margin:4px 0}h2{font-size:18px;margin:22px 0 4px}.muted{color:var(--muted);font-size:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
+.hero{background:var(--accent);color:#fff}.hero .muted{color:#fffc}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.stat{background:#ffffff26;border-radius:12px;padding:10px}.stat b{display:block;font-size:22px}
+button,input{font:inherit;color:inherit}
+button{font-weight:600;border:0;border-radius:14px;padding:14px;cursor:pointer;background:var(--soft)}
+button.main{background:var(--accent);color:#fff}button.white{background:#fff;color:#111;width:100%;margin-top:12px}
+.item{display:block;width:100%;text-align:left;margin-top:8px;background:var(--card)}
+.item span{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.book{text-align:left;background:var(--card);border-left:6px solid var(--accent);min-height:130px;font-size:14px}.book b{font-size:30px;display:block}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px 14px}
+.nav button{flex:1;background:none;font-size:12px;color:var(--muted);padding:6px 0}.nav button i{display:block;font-style:normal;font-size:20px}.nav button.on{color:var(--accent)}
+.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px 20px;background:var(--card)}.bottom button{flex:1}
+.bar{height:6px;border-radius:3px;background:var(--line);margin:10px 0}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.q{font-size:17px;font-weight:600;white-space:pre-line}.pic{width:100%;margin-top:12px;border-radius:10px;background:#fff}.a{font-size:19px;font-weight:700;color:var(--ok);border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.opt{display:block;width:100%;text-align:left;margin-top:8px;background:var(--card);border:2px solid transparent}.opt.sel{border-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.seg button{flex:1;padding:10px}.seg button.on{background:var(--accent);color:#fff}
+input[type=text]{width:100%;margin-top:12px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.head{justify-content:space-between}.row.head>*{flex:0 0 auto}.head button{padding:6px 14px}
+body.test{padding:8px 10px 90px;font-size:14px}
+.test .bar{margin:6px 0}
+.test .card{padding:11px 12px;margin-top:8px;border-radius:12px}
+.test .q{font-size:14px;font-weight:500;line-height:1.35}
+.test .a{font-size:16px}
+.test .opt{margin-top:6px;padding:9px 11px;font-size:14px;font-weight:500;line-height:1.3;border-radius:11px}
+.test .pic{margin-top:8px}
+.test input[type=text]{margin-top:8px;padding:11px}
+.test .bottom{padding:8px 10px 12px}.test .bottom button{padding:11px}
+.test .q,.test .opt{font-size:var(--fs,14px)}
+.test .card .q{cursor:pointer}
+.test .pic{max-height:30vh;object-fit:contain;cursor:pointer}
+.hint{font-size:11px;opacity:.6;text-align:right;margin-top:4px}
+.modal{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--card);padding:14px 14px 90px}
+.modal .q{font-size:17px;font-weight:500;line-height:1.45}
+.modal button{position:fixed;left:14px;right:14px;bottom:14px;width:calc(100% - 28px)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="savollar.js"></script>
+<script src="variant1.js"></script>
+<script src="sozlama.js"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); if (tg.colorScheme === "dark") document.body.classList.add("dark"); }
+if (tg) { tg.ready(); tg.expand(); }
 const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 const app = document.getElementById("app");
-document.title = ILOVA_NOMI;
+const NOM = typeof ILOVA_NOMI === "string" ? ILOVA_NOMI : "Tarix testlari";
+document.title = NOM;
+// Kitoblar: savollar.js da KITOBLAR bo'lmasa, MAVZULAR 6-sinf kitobi bo'ladi
+const BOOKS = typeof KITOBLAR !== "undefined" ? KITOBLAR
+  : [{ sinf: 6, nom: "Tarix", mavzular: typeof MAVZULAR !== "undefined" ? MAVZULAR : [] }];
+const VARIANTS = (typeof VARIANTLAR !== "undefined" ? VARIANTLAR : []).concat(window.VARIANT1 || []);
+const TOPICS = BOOKS.flatMap(b => b.mavzular);
 
-let data = { xp: 0, streak: 0, day: "", best: {} };
+let data = { xp: 0, streak: 0, day: "", best: {}, today: {}, results: [], mastered: {}, set: {} };
 try { data = Object.assign(data, JSON.parse(localStorage.getItem("test-v1"))); } catch (e) {}
+data.set = Object.assign({ theme: "avto", size: "oddiy", auto: 0, order: "aralash", note: "ha" }, data.set);
 const save = () => { try { localStorage.setItem("test-v1", JSON.stringify(data)); } catch (e) {} };
 const dayKey = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const today = () => dayKey(new Date());
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); };
-const streakNow = () => (data.day === dayKey(new Date()) || data.day === yesterday()) ? data.streak : 0;
+const streakNow = () => data.day === today() || data.day === yesterday() ? data.streak : 0;
+const todayData = () => data.today.day === today() ? data.today : (data.today = { day: today(), xp: 0, topics: 0 });
+function applyLook() {
+  const t = data.set.theme;
+  document.body.classList.toggle("dark", t === "qorong'i" || (t === "avto" && tg && tg.colorScheme === "dark"));
+  document.body.classList.toggle("big", data.set.size === "katta");
+}
+function touch(xp) {
+  if (data.day !== today()) { data.streak = data.day === yesterday() ? data.streak + 1 : 1; data.day = today(); }
+  data.xp += xp; todayData().xp += xp; save();
+}
+const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function el(tag, cls, text) {
+function el(tag, cls, ...kids) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
+  e.append(...kids.filter(k => k !== null && k !== undefined));
   return e;
 }
-function button(text, cls, fn) { const b = el("button", cls, text); b.onclick = fn; return b; }
-function bottom(...buttons) { const d = el("div", "bottom"); d.append(...buttons); app.append(d); }
+const btn = (label, cls, fn) => { const b = el("button", cls, label); b.onclick = fn; return b; };
+const item = (title, sub, fn) => { const b = btn(title, "item", fn || (() => {})); b.append(el("span", "", sub)); return b; };
+const card = (...k) => el("div", "card", ...k);
+const muted = t => el("div", "muted", t);
+const bar = p => { const i = el("i"); i.style.width = Math.min(100, p) + "%"; return el("div", "bar", i); };
+let timers = [];
+function screen(...kids) { timers.forEach(clearTimeout); timers = []; closeZoom(); app.replaceChildren(...kids.filter(Boolean)); document.body.classList.remove("test"); window.scrollTo(0, 0); }
+const bottom = (...b) => app.append(el("div", "bottom", ...b));
 
-let session;
+const TABS = [["🏠", "Bosh", home], ["📖", "Fan", books], ["⏱", "Imtihon", exams], ["🏆", "Reyting", rating], ["👤", "Profil", profile]];
+function page(tab, ...kids) {
+  screen(...kids);
+  app.append(el("div", "nav", ...TABS.map(([icon, name, fn], i) => {
+    const b = btn(name, i === tab ? "on" : "", () => fn()); b.prepend(el("i", "", icon)); return b;
+  })));
+}
+
 function home() {
-  app.replaceChildren(
-    el("h1", "", "Xush kelibsiz" + (user ? ", " + user.first_name : "") + "!"),
-    el("div", "muted", ILOVA_NOMI));
-  const stats = el("div", "stats");
-  for (const [v, l] of [[data.xp, "XP"], [streakNow(), "kun seriya"]]) {
-    const c = el("div", "card"); c.append(el("b", "", v), el("span", "muted", l)); stats.append(c);
+  const t = todayData();
+  const next = TOPICS.find(m => (data.best[m.nom] || 0) < 80) || TOPICS[0];
+  const total = TOPICS.reduce((n, m) => n + m.savollar.length, 0);
+  const stat = (v, l) => el("div", "stat", el("b", "", v), l);
+  const hero = card(el("h2", "", "Tarix yo'lingiz"), muted(Object.keys(data.mastered).length + " / " + total + " savol o'zlashtirildi"),
+    bar(Object.keys(data.mastered).length / (total || 1) * 100),
+    el("div", "row", stat("+" + t.xp, "XP bugun"), stat(Math.min(t.topics, 2) + "/2", "reja"), stat(streakNow(), "kun seriya")));
+  hero.classList.add("hero"); hero.firstChild.style.marginTop = 0;
+  if (next) hero.append(btn("Mashqni boshlash", "white", () => practice(next)));
+  page(0, el("h1", "", "Xush kelibsiz" + (user ? ", " + user.first_name : "") + "!"), muted(NOM), hero,
+    el("h2", "", "Siz uchun bugun"), muted("Kuniga 2 ta mavzu mashqi"),
+    ...(TOPICS.some(m => (data.best[m.nom] || 0) < 80) ? TOPICS.filter(m => (data.best[m.nom] || 0) < 80) : shuffle(TOPICS)).slice(0, 2).map(m => item(m.nom, "Mashq · " + m.savollar.length + " ta savol", () => practice(m))));
+}
+
+function books() {
+  const grid = el("div", "grid", ...BOOKS.map(b => {
+    const n = b.mavzular.reduce((s, m) => s + m.savollar.length, 0);
+    const x = btn("", "book", () => book(b));
+    x.append(el("b", "", b.sinf + "-sinf"), el("div", "", b.nom), muted(n ? n + " ta savol" : "Tayyorlanmoqda"));
+    return x;
+  }));
+  page(1, el("h1", "", "Fan"), el("h2", "", "Imtihon variantlari"),
+    item("Milliy sertifikat", VARIANTS.length ? VARIANTS.length + " ta variant" : "Tayyorlanmoqda", () => exams()),
+    el("h2", "", "Kitoblar"), grid);
+}
+function book(b) {
+  page(1, btn("← Orqaga", "", books), el("h1", "", b.sinf + "-sinf · " + b.nom),
+    ...b.mavzular.map(m => item(m.nom, m.savollar.length + " ta savol" + (data.best[m.nom] !== undefined ? " · eng yaxshi: " + data.best[m.nom] + "%" : ""), () => practice(m))));
+}
+
+// ---------- Mashq (kartochka) ----------
+let s;
+function practice(topic, list) {
+  const q = list || topic.savollar;
+  s = { topic, q: data.set.order === "aralash" ? shuffle(q) : [...q], i: 0, wrong: [], repeat: !!list };
+  flash(false);
+}
+function head(n, total, extra) { return [el("div", "row head", btn("✕", "", quit), el("b", "", (n + 1) + " / " + total), extra || el("span")), bar(n / total * 100)]; }
+function quit() { if (confirm("Testdan chiqasizmi?")) home(); }
+function flash(show) {
+  const [q, a, note] = s.q[s.i];
+    screen(...head(s.i, s.q.length), card(el("div", "q", q), show ? el("div", "a", a) : null, show && note && data.set.note === "ha" ? muted(note) : null));
+  document.body.classList.add("test");
+  if (show) bottom(btn("Bilmasdim", "", () => know(false)), btn("Bilardim", "main", () => know(true)));
+  else {
+    bottom(btn("Javobni ko'rish", "main", () => flash(true)));
+    if (data.set.auto) timers.push(setTimeout(() => flash(true), data.set.auto * 1000));
   }
-  app.append(stats);
-  MAVZULAR.forEach((m, i) => {
-    const b = button(m.nom, "topic", () => start(i, m.savollar));
-    const best = data.best[m.nom];
-    b.append(el("span", "", m.savollar.length + " ta savol" + (best !== undefined ? " · eng yaxshi: " + best + "%" : "")));
-    app.append(b);
-  });
 }
-function start(topic, list, repeat) {
-  const q = [...list];
-  for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
-  session = { topic, q, i: 0, wrong: [], repeat };
-  question(false);
-}
-function question(show) {
-  const { q, i } = session;
-  const bar = el("div", "bar"), fill = el("i"); fill.style.width = (i / q.length * 100) + "%"; bar.append(fill);
-  const card = el("div", "card"); card.append(el("div", "q", q[i][0]));
-  if (show) card.append(el("div", "a", q[i][1]));
-  app.replaceChildren(button("✕", "", home), el("div", "muted", (i + 1) + " / " + q.length), bar, card);
-  if (show) bottom(button("Bilmasdim", "", () => answer(false)), button("Bilardim", "main", () => answer(true)));
-  else bottom(button("Javobni ko'rish", "main", () => question(true)));
-}
-function answer(knew) {
+function know(yes) {
   if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-  if (!knew) session.wrong.push(session.q[session.i]);
-  else if (!session.repeat) data.xp += 1;
-  const today = dayKey(new Date());
-  if (data.day !== today) { data.streak = data.day === yesterday() ? data.streak + 1 : 1; data.day = today; }
-  save();
-  if (++session.i < session.q.length) question(false); else result();
+  const q = s.q[s.i];
+  if (yes) data.mastered[q[0]] = 1; else { delete data.mastered[q[0]]; s.wrong.push(q); }
+  touch(yes && !s.repeat ? 1 : 0);
+  if (++s.i < s.q.length) return flash(false);
+  const pct = Math.round((s.q.length - s.wrong.length) / s.q.length * 100), { topic, wrong } = s;
+  if (!s.repeat) {
+    data.best[topic.nom] = Math.max(pct, data.best[topic.nom] || 0); todayData().topics++;
+    data.results.unshift({ nom: topic.nom, pct, day: today() }); data.results.splice(30); save();
+  }
+  screen(el("h1", "", "Natija"), card(el("h1", "", pct + "%"), (s.q.length - wrong.length) + " / " + s.q.length + " savolni bildingiz"));
+  if (wrong.length) bottom(btn("Bosh sahifa", "", home), btn("Xatolarni takrorlash", "main", () => practice(topic, wrong)));
+  else bottom(btn("Bosh sahifa", "main", home));
 }
-function result() {
-  const total = session.q.length, ok = total - session.wrong.length, pct = Math.round(ok / total * 100);
-  const name = MAVZULAR[session.topic].nom;
-  if (!session.repeat) { data.best[name] = Math.max(pct, data.best[name] || 0); save(); }
-  const card = el("div", "card");
-  card.append(el("h1", "", pct + "%"), el("div", "", total + " ta savoldan " + ok + " tasini bildingiz."));
-  app.replaceChildren(el("h1", "", "Natija"), card);
-  const wrong = session.wrong, topic = session.topic;
-  if (wrong.length) bottom(button("Bosh sahifa", "", home), button("Xatolarni takrorlash", "main", () => start(topic, wrong, true)));
-  else bottom(button("Bosh sahifa", "main", home));
+
+// ---------- Imtihon ----------
+function makeOptions(q, topic, all) {
+  const near = shuffle(topic.savollar.map(x => x[1])), far = shuffle(all.map(x => x[1]));
+  const wrong = [...new Set([...near, ...far])].filter(a => a !== q[1]).slice(0, 3);
+  const options = shuffle([q[1], ...wrong]);
+  return { text: q[0], options, correct: options.indexOf(q[1]) };
 }
-home();
+function mock(b) {
+  const all = b.mavzular.flatMap(m => m.savollar.map(q => [q, m]));
+  const pairs = all.map(x => x[0]);
+  const list = shuffle(all).slice(0, 30).map(([q, m]) => makeOptions(q, m, pairs));
+  exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length);
+}
+function variant(v) {
+  const closed = (v.yopiq || []).map(([text, options, correct, img, note]) => ({ text, options, correct, img, note }));
+  const open = (v.ochiq || []).map(([text, answer]) => ({ text, answer }));
+  exam(v.nom, [...closed, ...open], v.daqiqa || 90);
+}
+function exam(name, list, minutes) {
+  s = { name, list, i: 0, given: [], end: Date.now() + minutes * 60000 };
+  ask();
+}
+function picture(src) { if (!src) return null; const i = el("img", "pic"); i.src = src; return i; }
+function closeZoom() { document.querySelectorAll(".modal").forEach(m => m.remove()); }
+function zoom(text, img) {
+  closeZoom();
+  document.body.append(el("div", "modal", el("div", "q", text), picture(img), btn("Yopish", "main", closeZoom)));
+}
+// Matnni ekranga sig'diradi: shrift 15px dan 11px gacha kichrayadi
+function fit() {
+  if (!document.body.classList.contains("test")) return;
+  const set = n => document.body.style.setProperty("--fs", n + "px");
+  const over = () => document.documentElement.scrollHeight > window.innerHeight + 1;
+  let n = 15; set(n);
+  while (over() && n > 11) set(n -= 0.5);
+  if (over()) set(13);
+}
+function zoomable(text, img) {
+  const c = card(el("div", "q", text), picture(img), el("div", "hint", "⤢ kattalashtirish uchun bosing"));
+  c.onclick = () => zoom(text, img);
+  c.querySelectorAll("img").forEach(i => i.onload = fit);
+  return c;
+}
+window.addEventListener("resize", fit);
+function ask() {
+  const q = s.list[s.i], clock = el("b", "");
+    screen(...head(s.i, s.list.length, clock), zoomable(q.text, q.img));
+  document.body.classList.add("test");
+  const tick = () => {
+    const left = Math.max(0, Math.round((s.end - Date.now()) / 1000));
+    clock.textContent = "⏱ " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    if (!left) finish(); else timers.push(setTimeout(tick, 1000));
+  };
+  if (q.options) app.append(...q.options.map((o, k) => btn(o, "opt" + (s.given[s.i] === k ? " sel" : ""), e => {
+    s.given[s.i] = k; app.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); e.currentTarget.classList.add("sel");
+  })));
+  else {
+    const input = el("input"); input.type = "text"; input.placeholder = "Javobingizni yozing";
+    input.value = s.given[s.i] || ""; input.oninput = () => s.given[s.i] = input.value; app.append(input);
+  }
+  const last = s.i === s.list.length - 1;
+  bottom(btn("Oldingi", "", () => { if (s.i) { s.i--; ask(); } }),
+    btn(last ? "Yakunlash" : "Keyingi", "main", () => { if (!last) { s.i++; ask(); } else if (confirm("Imtihonni yakunlaysizmi?")) finish(); }));
+  tick();
+  fit();
+}
+const clean = t => String(t).toLowerCase().replace(/[ʻʼ‘’`´]/g, "'").replace(/[.,!?"]/g, "").replace(/\s+/g, " ").trim();
+function finish() {
+  const right = (q, g) => q.options ? g === q.correct : g !== undefined && q.answer.split("|").some(a => clean(a) === clean(g));
+  const ok = s.list.filter((q, i) => right(q, s.given[i])).length, pct = Math.round(ok / s.list.length * 100);
+  touch(ok);
+  data.results.unshift({ nom: s.name, pct, day: today() }); data.results.splice(30); save();
+  screen(el("h1", "", "Imtihon natijasi"), card(el("h1", "", pct + "%"), ok + " / " + s.list.length + " to'g'ri"),
+    ...s.list.map((q, i) => {
+      const good = right(q, s.given[i]), mine = q.options ? q.options[s.given[i]] : s.given[i];
+      return card(el("div", "q", (i + 1) + ". " + q.text), picture(q.img), el("div", good ? "ok" : "bad", "Siz: " + (mine || "javob yo'q")),
+        good ? null : el("div", "ok", "To'g'ri: " + (q.options ? q.options[q.correct] : q.answer.split("|")[0])), q.note && data.set.note === "ha" ? muted(q.note) : null);
+    }));
+  bottom(btn("Bosh sahifa", "main", home));
+}
+function exams() {
+  page(2, el("h1", "", "Imtihon"), el("h2", "", "Milliy sertifikat variantlari"),
+    ...(VARIANTS.length ? VARIANTS.map(v => item(v.nom, (v.yopiq || []).length + " yopiq · " + (v.ochiq || []).length + " ochiq · " + (v.daqiqa || 90) + " daqiqa", () => variant(v)))
+      : [item("Variantlar tayyorlanmoqda", "Tez orada")]),
+    el("h2", "", "Darslik bo'yicha mock"), muted("30 tagacha savol, har biriga 1 daqiqa"),
+    ...BOOKS.map(b => {
+      const ready = b.mavzular.reduce((n, m) => n + m.savollar.length, 0) >= 4;
+      return item(b.sinf + "-sinf · " + b.nom, ready ? "Boshlash" : "Tayyorlanmoqda", ready ? () => mock(b) : null);
+    }));
+}
+
+function rating() {
+  page(3, el("h1", "", "Reyting"), card(el("h1", "", "🏆"), el("b", "", "Reyting hali ochilmagan"), muted("Natijalaringiz shu telefonda saqlanadi.")),
+    el("div", "card", btn("Imtihonga o'tish", "main", exams)));
+}
+
+// ---------- Profil ----------
+const LEVELS = [[0, "Izlanuvchi"], [50, "Bilimdon"], [150, "Tadqiqotchi"], [400, "Solnomachi"], [1000, "Tarixshunos"], [2500, "Allomalar izdoshi"]];
+let tab = "Natijalar";
+function profile() {
+  const tabs = el("div", "seg", ...["Natijalar", "Yutuqlar", "Sozlamalar"].map(n => btn(n, n === tab ? "on" : "", () => { tab = n; profile(); })));
+  const body = [];
+  if (tab === "Natijalar") {
+    if (!data.results.length) body.push(card("Hali natija yo'q. Birinchi testdan keyin shu yerda chiqadi."));
+    data.results.forEach(r => body.push(card(el("b", "", r.nom), muted(r.pct + "% · " + r.day))));
+  } else if (tab === "Yutuqlar") {
+    const i = LEVELS.filter(l => data.xp >= l[0]).length - 1, next = LEVELS[i + 1];
+    body.push(card(el("h1", "", (i + 1) + "-daraja: " + LEVELS[i][1]), muted(next ? next[1] + "gacha " + (next[0] - data.xp) + " XP" : "Eng yuqori daraja"),
+      bar(next ? (data.xp - LEVELS[i][0]) / (next[0] - LEVELS[i][0]) * 100 : 100)));
+    const done = TOPICS.filter(m => data.best[m.nom] === 100).length;
+    [["🥉 Birinchi qadam", data.results.length, 1], ["📚 Kitobxon", Object.keys(data.mastered).length, 100], ["💯 Mukammal", done, 3], ["🔥 Izchil", streakNow(), 7], ["⭐ Yulduz", data.xp, 500]]
+      .forEach(([n, v, goal]) => body.push(card(el("b", "", n), bar(v / goal * 100), muted(Math.min(v, goal) + " / " + goal))));
+  } else {
+    const opt = (title, key, values) => card(el("b", "", title), el("div", "seg", ...values.map(([v, l]) =>
+      btn(l, data.set[key] === v ? "on" : "", () => { data.set[key] = v; save(); applyLook(); profile(); }))));
+    body.push(opt("Ekran rangi", "theme", [["avto", "Avto"], ["yorug'", "Yorug'"], ["qorong'i", "Qorong'i"]]),
+      opt("Yozuv o'lchami", "size", [["oddiy", "Oddiy"], ["katta", "Katta"]]),
+      opt("Javob o'zi ochilsin", "auto", [[0, "O'chiq"], [5, "5 s"], [10, "10 s"], [20, "20 s"]]),
+      opt("Savollar tartibi", "order", [["aralash", "Aralash"], ["ketma-ket", "Ketma-ket"]]),
+      opt("Izohni ko'rsatish", "note", [["ha", "Ha"], ["yo'q", "Yo'q"]]));
+  }
+  page(4, el("h1", "", user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Profil"), muted(data.xp + " XP · " + streakNow() + " kun seriya"), tabs, ...body);
+}
+// Majburiy obuna: tekshiruvdan o'tmaguncha ilova ochilmaydi
+async function gate() {
+  if (!window.TEKSHIR_URL) return home();
+  screen(card("Tekshirilmoqda..."));
+  let r;
+  try { r = await (await fetch(window.TEKSHIR_URL, { method: "POST", body: (tg && tg.initData) || "" })).json(); }
+  catch (e) { r = { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." }; }
+  if (r.ok) return home();
+  screen(el("h1", "", "Obuna bo'ling"),
+    card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
+    r.kanal ? btn("📢 Telegram kanal", "opt", () => tg && tg.openTelegramLink ? tg.openTelegramLink(r.kanal) : window.open(r.kanal)) : null,
+    btn("✅ Tekshirish", "opt", gate));
+}
+applyLook();
+gate();
 </script>
 </body>
 </html>
