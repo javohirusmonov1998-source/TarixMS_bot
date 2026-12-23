@@ -1,5 +1,5 @@
 // NAMUNA savollar. O'zingiznikini shu shaklda yozing: ["Savol", "Javob"]
-const ILOVA_NOMI = "Tarix Ustasi";
+const ILOVA_NOMI = "Usmonov sertifikat platformasi";
 const MAVZULAR = [
   { nom: "1-mavzu. Qadimgi Misr", savollar: [
     ["Qadimgi Misr qaysi daryo bo'yida vujudga kelgan?", "Nil daryosi"],
