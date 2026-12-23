@@ -27,7 +27,7 @@ button.main{background:var(--accent);color:#fff}button.white{background:#fff;col
 .nav button{flex:1;background:none;font-size:12px;color:var(--muted);padding:6px 0}.nav button i{display:block;font-style:normal;font-size:20px}.nav button.on{color:var(--accent)}
 .bottom{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 14px 20px;background:var(--card)}.bottom button{flex:1}
 .bar{height:6px;border-radius:3px;background:var(--line);margin:10px 0}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
-.q{font-size:19px;font-weight:700}.a{font-size:19px;font-weight:700;color:var(--ok);border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.q{font-size:17px;font-weight:600;white-space:pre-line}.pic{width:100%;margin-top:12px;border-radius:10px;background:#fff}.a{font-size:19px;font-weight:700;color:var(--ok);border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
 .opt{display:block;width:100%;text-align:left;margin-top:8px;background:var(--card);border:2px solid transparent}.opt.sel{border-color:var(--accent)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.seg button{flex:1;padding:10px}.seg button.on{background:var(--accent);color:#fff}
 input[type=text]{width:100%;margin-top:12px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
@@ -37,6 +37,7 @@ input[type=text]{width:100%;margin-top:12px;padding:14px;border-radius:12px;bord
 <body>
 <div id="app"></div>
 <script src="savollar.js"></script>
+<script src="variant1.js"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -47,7 +48,7 @@ document.title = NOM;
 // Kitoblar: savollar.js da KITOBLAR bo'lmasa, MAVZULAR 6-sinf kitobi bo'ladi
 const BOOKS = typeof KITOBLAR !== "undefined" ? KITOBLAR
   : [{ sinf: 6, nom: "Tarix", mavzular: typeof MAVZULAR !== "undefined" ? MAVZULAR : [] }];
-const VARIANTS = typeof VARIANTLAR !== "undefined" ? VARIANTLAR : [];
+const VARIANTS = (typeof VARIANTLAR !== "undefined" ? VARIANTLAR : []).concat(window.VARIANT1 || []);
 const TOPICS = BOOKS.flatMap(b => b.mavzular);
 
 let data = { xp: 0, streak: 0, day: "", best: {}, today: {}, results: [], mastered: {}, set: {} };
@@ -105,7 +106,7 @@ function home() {
   if (next) hero.append(btn("Mashqni boshlash", "white", () => practice(next)));
   page(0, el("h1", "", "Xush kelibsiz" + (user ? ", " + user.first_name : "") + "!"), muted(NOM), hero,
     el("h2", "", "Siz uchun bugun"), muted("Kuniga 2 ta mavzu mashqi"),
-    ...TOPICS.filter(m => (data.best[m.nom] || 0) < 80).slice(0, 2).map(m => item(m.nom, "Mashq · " + m.savollar.length + " ta savol", () => practice(m))));
+    ...(TOPICS.some(m => (data.best[m.nom] || 0) < 80) ? TOPICS.filter(m => (data.best[m.nom] || 0) < 80) : shuffle(TOPICS)).slice(0, 2).map(m => item(m.nom, "Mashq · " + m.savollar.length + " ta savol", () => practice(m))));
 }
 
 function books() {
@@ -172,7 +173,7 @@ function mock(b) {
   exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length);
 }
 function variant(v) {
-  const closed = (v.yopiq || []).map(([text, options, correct]) => ({ text, options, correct }));
+  const closed = (v.yopiq || []).map(([text, options, correct, img, note]) => ({ text, options, correct, img, note }));
   const open = (v.ochiq || []).map(([text, answer]) => ({ text, answer }));
   exam(v.nom, [...closed, ...open], v.daqiqa || 90);
 }
@@ -180,9 +181,10 @@ function exam(name, list, minutes) {
   s = { name, list, i: 0, given: [], end: Date.now() + minutes * 60000 };
   ask();
 }
+function picture(src) { if (!src) return null; const i = el("img", "pic"); i.src = src; return i; }
 function ask() {
   const q = s.list[s.i], clock = el("b", "");
-  screen(...head(s.i, s.list.length, clock), card(el("div", "q", q.text)));
+  screen(...head(s.i, s.list.length, clock), card(el("div", "q", q.text), picture(q.img)));
   const tick = () => {
     const left = Math.max(0, Math.round((s.end - Date.now()) / 1000));
     clock.textContent = "⏱ " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
@@ -209,8 +211,8 @@ function finish() {
   screen(el("h1", "", "Imtihon natijasi"), card(el("h1", "", pct + "%"), ok + " / " + s.list.length + " to'g'ri"),
     ...s.list.map((q, i) => {
       const good = right(q, s.given[i]), mine = q.options ? q.options[s.given[i]] : s.given[i];
-      return card(el("b", "", (i + 1) + ". " + q.text), el("div", good ? "ok" : "bad", "Siz: " + (mine || "javob yo'q")),
-        good ? null : el("div", "ok", "To'g'ri: " + (q.options ? q.options[q.correct] : q.answer.split("|")[0])));
+      return card(el("div", "q", (i + 1) + ". " + q.text), picture(q.img), el("div", good ? "ok" : "bad", "Siz: " + (mine || "javob yo'q")),
+        good ? null : el("div", "ok", "To'g'ri: " + (q.options ? q.options[q.correct] : q.answer.split("|")[0])), q.note && data.set.note === "ha" ? muted(q.note) : null);
     }));
   bottom(btn("Bosh sahifa", "main", home));
 }
