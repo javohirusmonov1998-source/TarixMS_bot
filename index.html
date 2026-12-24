@@ -74,6 +74,7 @@ input[type=search],input[type=date],input[type=number]{width:100%;margin-top:10p
 body:not(.calm) #app{animation:in .2s ease}@keyframes in{from{opacity:.3}to{opacity:1}}
 #app{position:relative}.who{padding-right:56px}
 .sun{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border-radius:50%;background:var(--card);font-size:20px;z-index:5}
+.abc{display:inline-block;min-width:24px;height:24px;line-height:24px;margin-right:8px;text-align:center;border-radius:50%;border:2px solid var(--accent);font-size:13px}.opt.sel .abc{background:var(--accent);color:#fff}
 .opt:disabled{color:var(--text);opacity:1}.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 22%,var(--card))}.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 22%,var(--card))}
 .quote{text-align:center;white-space:pre-line}.quote div:nth-child(2){font-style:italic;font-size:18px;margin:8px 0}
 .field{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text);font:inherit}textarea.field{min-height:96px}
@@ -381,7 +382,7 @@ function mock(b) {
   exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length);
 }
 function variant(v) {
-  const closed = (v.yopiq || []).map(([text, options, correct, img, note]) => ({ text, options, correct, img, note }));
+  const closed = (v.yopiq || []).map(([text, options, correct, img, note]) => ({ text, options: options.map(o => o.replace(/^[A-F]\)\s*/, "")), correct, img, note }));
   const open = (v.ochiq || []).map(([text, answer]) => ({ text, answer }));
   exam(v.nom, [...closed, ...open], v.daqiqa || 90);
 }
@@ -441,7 +442,7 @@ function ask() {
       if (instant) return check();
       app.querySelectorAll(".opt").forEach(x => x.classList.remove("sel")); e.currentTarget.classList.add("sel");
     });
-    b.disabled = !!done; return b;
+    b.prepend(letter(k)); b.disabled = !!done; return b;
   }));
   else {
     const input = el("input"); input.type = "text"; input.placeholder = "Javobingizni yozing";
@@ -467,6 +468,8 @@ function finish() {
   api("progress", { done: doneTopics() });
   analysis(ok, pct, ok < s.list.length);
 }
+// Variant harfi (kirill yozuvida ham A, B, C, D bo'lib qoladi)
+const letter = k => el("b", "lat abc", "ABCDEF"[k]);
 // Test tugagach tahlil: noto'g'ri javoblarga to'g'ri javob va izoh chiqadi
 function analysis(ok, pct, wrongOnly) {
   const bad = s.list.length - ok;
@@ -474,8 +477,8 @@ function analysis(ok, pct, wrongOnly) {
     const good = right(q, s.given[i]), mine = q.options ? q.options[s.given[i]] : s.given[i];
     if (wrongOnly && good) return null;
     return card(el("div", "q", (i + 1) + ". " + q.text), picture(q.img),
-      el("div", good ? "ok" : "bad", (good ? "✅ " : "❌ ") + "Sizning javobingiz: " + (mine || "javob yo'q")),
-      good ? null : el("div", "ok", "✅ To'g'ri javob: " + (q.options ? q.options[q.correct] : q.answer.split("|")[0])),
+      el("div", good ? "ok" : "bad", (good ? "✅ " : "❌ ") + "Sizning javobingiz: ", q.options && mine ? letter(s.given[i]) : null, mine || "javob yo'q"),
+      good ? null : el("div", "ok", "✅ To'g'ri javob: ", q.options ? letter(q.correct) : null, q.options ? q.options[q.correct] : q.answer.split("|")[0]),
       q.note && data.set.note === "ha" ? muted("💡 " + q.note) : null);
   });
   screen(el("h1", "", "Imtihon natijasi"), card(el("h1", "", pct + "%"), ok + " / " + s.list.length + " to'g'ri"),
