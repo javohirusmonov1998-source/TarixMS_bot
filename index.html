@@ -32,12 +32,30 @@ button.main{background:var(--accent);color:#fff}button.white{background:#fff;col
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.seg button{flex:1;padding:10px}.seg button.on{background:var(--accent);color:#fff}
 input[type=text]{width:100%;margin-top:12px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
+.head{justify-content:space-between}.row.head>*{flex:0 0 auto}.head button{padding:6px 14px}
+body.test{padding:8px 10px 90px;font-size:14px}
+.test .bar{margin:6px 0}
+.test .card{padding:11px 12px;margin-top:8px;border-radius:12px}
+.test .q{font-size:14px;font-weight:500;line-height:1.35}
+.test .a{font-size:16px}
+.test .opt{margin-top:6px;padding:9px 11px;font-size:14px;font-weight:500;line-height:1.3;border-radius:11px}
+.test .pic{margin-top:8px}
+.test input[type=text]{margin-top:8px;padding:11px}
+.test .bottom{padding:8px 10px 12px}.test .bottom button{padding:11px}
+.test .q,.test .opt{font-size:var(--fs,14px)}
+.test .card .q{cursor:pointer}
+.test .pic{max-height:30vh;object-fit:contain;cursor:pointer}
+.hint{font-size:11px;opacity:.6;text-align:right;margin-top:4px}
+.modal{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--card);padding:14px 14px 90px}
+.modal .q{font-size:17px;font-weight:500;line-height:1.45}
+.modal button{position:fixed;left:14px;right:14px;bottom:14px;width:calc(100% - 28px)}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="savollar.js"></script>
 <script src="variant1.js"></script>
+<script src="sozlama.js"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -83,7 +101,7 @@ const card = (...k) => el("div", "card", ...k);
 const muted = t => el("div", "muted", t);
 const bar = p => { const i = el("i"); i.style.width = Math.min(100, p) + "%"; return el("div", "bar", i); };
 let timers = [];
-function screen(...kids) { timers.forEach(clearTimeout); timers = []; app.replaceChildren(...kids.filter(Boolean)); window.scrollTo(0, 0); }
+function screen(...kids) { timers.forEach(clearTimeout); timers = []; closeZoom(); app.replaceChildren(...kids.filter(Boolean)); document.body.classList.remove("test"); window.scrollTo(0, 0); }
 const bottom = (...b) => app.append(el("div", "bottom", ...b));
 
 const TABS = [["🏠", "Bosh", home], ["📖", "Fan", books], ["⏱", "Imtihon", exams], ["🏆", "Reyting", rating], ["👤", "Profil", profile]];
@@ -132,11 +150,12 @@ function practice(topic, list) {
   s = { topic, q: data.set.order === "aralash" ? shuffle(q) : [...q], i: 0, wrong: [], repeat: !!list };
   flash(false);
 }
-function head(n, total, extra) { return [el("div", "row", btn("✕", "", quit), el("b", "", (n + 1) + " / " + total), extra || el("span")), bar(n / total * 100)]; }
+function head(n, total, extra) { return [el("div", "row head", btn("✕", "", quit), el("b", "", (n + 1) + " / " + total), extra || el("span")), bar(n / total * 100)]; }
 function quit() { if (confirm("Testdan chiqasizmi?")) home(); }
 function flash(show) {
   const [q, a, note] = s.q[s.i];
-  screen(...head(s.i, s.q.length), card(el("div", "q", q), show ? el("div", "a", a) : null, show && note && data.set.note === "ha" ? muted(note) : null));
+    screen(...head(s.i, s.q.length), card(el("div", "q", q), show ? el("div", "a", a) : null, show && note && data.set.note === "ha" ? muted(note) : null));
+  document.body.classList.add("test");
   if (show) bottom(btn("Bilmasdim", "", () => know(false)), btn("Bilardim", "main", () => know(true)));
   else {
     bottom(btn("Javobni ko'rish", "main", () => flash(true)));
@@ -182,9 +201,31 @@ function exam(name, list, minutes) {
   ask();
 }
 function picture(src) { if (!src) return null; const i = el("img", "pic"); i.src = src; return i; }
+function closeZoom() { document.querySelectorAll(".modal").forEach(m => m.remove()); }
+function zoom(text, img) {
+  closeZoom();
+  document.body.append(el("div", "modal", el("div", "q", text), picture(img), btn("Yopish", "main", closeZoom)));
+}
+// Matnni ekranga sig'diradi: shrift 15px dan 11px gacha kichrayadi
+function fit() {
+  if (!document.body.classList.contains("test")) return;
+  const set = n => document.body.style.setProperty("--fs", n + "px");
+  const over = () => document.documentElement.scrollHeight > window.innerHeight + 1;
+  let n = 15; set(n);
+  while (over() && n > 11) set(n -= 0.5);
+  if (over()) set(13);
+}
+function zoomable(text, img) {
+  const c = card(el("div", "q", text), picture(img), el("div", "hint", "⤢ kattalashtirish uchun bosing"));
+  c.onclick = () => zoom(text, img);
+  c.querySelectorAll("img").forEach(i => i.onload = fit);
+  return c;
+}
+window.addEventListener("resize", fit);
 function ask() {
   const q = s.list[s.i], clock = el("b", "");
-  screen(...head(s.i, s.list.length, clock), card(el("div", "q", q.text), picture(q.img)));
+    screen(...head(s.i, s.list.length, clock), zoomable(q.text, q.img));
+  document.body.classList.add("test");
   const tick = () => {
     const left = Math.max(0, Math.round((s.end - Date.now()) / 1000));
     clock.textContent = "⏱ " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
@@ -201,6 +242,7 @@ function ask() {
   bottom(btn("Oldingi", "", () => { if (s.i) { s.i--; ask(); } }),
     btn(last ? "Yakunlash" : "Keyingi", "main", () => { if (!last) { s.i++; ask(); } else if (confirm("Imtihonni yakunlaysizmi?")) finish(); }));
   tick();
+  fit();
 }
 const clean = t => String(t).toLowerCase().replace(/[ʻʼ‘’`´]/g, "'").replace(/[.,!?"]/g, "").replace(/\s+/g, " ").trim();
 function finish() {
@@ -259,8 +301,21 @@ function profile() {
   }
   page(4, el("h1", "", user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Profil"), muted(data.xp + " XP · " + streakNow() + " kun seriya"), tabs, ...body);
 }
+// Majburiy obuna: tekshiruvdan o'tmaguncha ilova ochilmaydi
+async function gate() {
+  if (!window.TEKSHIR_URL) return home();
+  screen(card("Tekshirilmoqda..."));
+  let r;
+  try { r = await (await fetch(window.TEKSHIR_URL, { method: "POST", body: (tg && tg.initData) || "" })).json(); }
+  catch (e) { r = { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." }; }
+  if (r.ok) return home();
+  screen(el("h1", "", "Obuna bo'ling"),
+    card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
+    r.kanal ? btn("📢 Telegram kanal", "opt", () => tg && tg.openTelegramLink ? tg.openTelegramLink(r.kanal) : window.open(r.kanal)) : null,
+    btn("✅ Tekshirish", "opt", gate));
+}
 applyLook();
-home();
+gate();
 </script>
 </body>
 </html>
