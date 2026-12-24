@@ -14,3 +14,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 2b76dc5c74c7c7c91ae80d373096297d
           wranglerVersion: "4"
+      - name: Botni Telegramga ulash
+        run: |
+          sleep 20
+          curl -sS --retry 3 --retry-all-errors https://holy-field-cdbd.javohirusmonov1998.workers.dev/setup

@@ -33,9 +33,10 @@ export default {
     };
     const link = () => "https://t.me/" + env.KANAL.replace("@", "");
 
-    // Bir marta ochiladi: https://...workers.dev/setup?kalit=SIZNING_KALIT
+    // Botni Telegramga ulaydi (o'rnatishdan keyin GitHub o'zi chaqiradi)
     if (url.pathname === "/setup") {
-      if (!env.KALIT || url.searchParams.get("kalit") !== env.KALIT) return new Response("Kalit xato", { status: 403 });
+      // Ochiq qoldirilgan: faqat shu worker manzilini o'z kaliti bilan Telegramga ulaydi
+      if (!env.KALIT || !env.BOT_TOKEN) return new Response("BOT_TOKEN yoki KALIT yo'q", { status: 500 });
       const r = await api("setWebhook", { url: url.origin, secret_token: env.KALIT, allowed_updates: ["message", "callback_query"] });
       return new Response(JSON.stringify(r));
     }
