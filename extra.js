@@ -156,13 +156,17 @@ function mockResult(m) {
 // ---------- Admin: testlar va esselar ----------
 function adminMocks() {
   const box = el("div");
-  page(2, back(mocks), el("h1", "", "Testlarni boshqarish"), btn("➕ Yangi mock test", "main wide", newMock), btn("✍️ Tekshirilmagan esselar", "opt", pending),
+  page(2, back(mocks), el("h1", "", "Testlarni boshqarish"), btn("➕ Yangi mock test", "main wide", newMock), btn("✍️ Tekshirilmagan esselar", "opt", pending), btn("📊 Foydalanuvchilar statistikasi", "opt", statsPage),
     later(box, api("mocks"), r => r.list.length ? r.list.map(m => card(el("b", "", m.title + " · kod: " + m.code), muted((m.open ? "🟢 Ochiq" : "🔴 Yopiq") + " · " + m.n + " kishi · " + m.minutes + " daqiqa"),
       el("div", "seg",
         btn(m.open ? "To'xtatish" : "Ochish", "", async () => { await api("toggle", { code: m.code, open: !m.open }); adminMocks(); }),
         btn("Natijalar", "", () => mockTable(m)),
         btn("O'chirish", "", async () => { if (confirm(m.title + " va uning natijalari o'chirilsinmi?")) { await api("delete", { code: m.code }); adminMocks(); } }))))
       : [card(muted("Hali test yo'q."))]));
+}
+function statsPage() {
+  page(2, back(adminMocks), el("h1", "", "Statistika"), later(el("div"), api("stats"), r => [card(el("b", "", "Jami: " + r.total + " kishi")),
+    ...[["Hududlar", r.region], ["Holati", r.status], ["Maqsadi", r.goal]].map(([n, list]) => card(el("b", "", n), ...(list.length ? list.map(x => muted(x.k + " — " + x.n)) : [muted("Hali ma'lumot yo'q")])))]));
 }
 function newMock() {
   const title = input("Test nomi (masalan: 2-mock)"), code = input("Kod (masalan: 1224)"), minutes = input("Vaqt, daqiqa", "150");
@@ -258,7 +262,8 @@ function nameCard() {
   return later(box, loadMe(), () => {
     const fam = input("Familiya", me.fam), ism = input("Ism", me.ism), ota = input("Otasining ismi (ixtiyoriy)", me.ota);
     const url = BOT + "?start=ref_" + me.id;
-    return [card(el("b", "", "Ism-familiya"), muted("Reyting va sertifikatda ko'rsatiladi."), fam, ism, ota, btn("Saqlash", "main wide", async () => {
+    return [btn("📅 Rejam", "opt wide", planPage), btn("📝 Hudud, holat va maqsad", "opt wide", onboarding),
+    card(el("b", "", "Ism-familiya"), muted("Reyting va sertifikatda ko'rsatiladi."), fam, ism, ota, btn("Saqlash", "main wide", async () => {
       const r = await api("save", { fam: fam.value, ism: ism.value, ota: ota.value });
       if (!r.xato) { data.set.fio = [fam.value, ism.value, ota.value].filter(Boolean).join(" "); save(); }
       toast(r.xato || "Saqlandi ✅");
@@ -279,6 +284,159 @@ function rating() {
   page(3, el("h1", "", "Reyting"), tabs, muted(period === "taklif" ? "Havolasini eng ko'p ulashganlar" : "Kod bilan topshirilgan mock testlar ballari"),
     later(el("div"), api("rating", { period }), r => r.list.length ? [...r.list.map(row), r.me && r.me.place > r.list.length ? row(r.me) : null]
       : [card(muted("Hali natija yo'q. Birinchi bo'ling!"))]), btn("Mock testlarga o'tish", "main wide", mocks));
+}
+
+// ---------- Ro'yxatdan o'tish (4 qadam) ----------
+const REGIONS = ["Andijon", "Buxoro", "Farg'ona", "Jizzax", "Xorazm", "Namangan", "Navoiy", "Qashqadaryo", "Qoraqalpog'iston", "Samarqand", "Sirdaryo", "Surxondaryo", "Toshkent viloyati", "Toshkent shahri"];
+const STATUSES = ["O'quvchi", "Abituriyent", "Talaba", "O'qituvchi"];
+const GOALS = ["Milliy sertifikat", "Attestatsiya", "OTMga kirish", "Olimpiada"];
+async function start() {
+  screen(card("Yuklanmoqda..."));
+  const r = await Promise.race([loadMe(), new Promise(done => setTimeout(done, 6000, { xato: "kutildi" }))]);
+  if (r.xato) return home();
+  data.set.status = r.status; save();
+  api("progress", { done: doneTopics() });
+  r.region ? home() : onboarding();
+}
+function onboarding() {
+  const p = { fam: me.fam || (user && user.last_name) || "", ism: me.ism || (user && user.first_name) || "", region: me.region || "", district: me.district || "", status: me.status || "", goal: me.goal || "" };
+  const step = n => {
+    const next = () => step(n + 1);
+    const choose = (key, list, after) => el("div", "tiles", ...list.map(v => btn(v, "tile" + (p[key] === v ? " on" : ""), () => { p[key] = v; after(); })));
+    const finish = async () => {
+      const r = await api("onboard", p);
+      if (r.xato) return toast(r.xato);
+      data.set.status = p.status; data.set.fio = (p.fam + " " + p.ism).trim(); save(); me = { ...me, ...p };
+      home(); toast("Ma'lumotlaringiz saqlandi ✅");
+    };
+    let body;
+    if (n === 1) {
+      const fam = input("Familiya", p.fam), ism = input("Ism", p.ism);
+      body = [el("h2", "", "Tanishaylik"), fam, ism, btn("Davom etish", "main wide", () => { p.fam = fam.value.trim(); p.ism = ism.value.trim(); if (!p.ism) return toast("Ismingizni yozing"); next(); })];
+    } else if (n === 2) {
+      const district = input("Tuman yoki shahar", p.district); district.oninput = () => p.district = district.value;
+      body = [el("h2", "", "Qaysi hududdansiz?"), district, choose("region", REGIONS, next)];
+    } else if (n === 3) body = [el("h2", "", "Siz kimsiz?"), choose("status", STATUSES, next)];
+    else body = [el("h2", "", "Maqsadingiz nima?"), choose("goal", GOALS, finish)];
+    screen(muted(n + " / 4"), bar(n / 4 * 100), ...body,
+      muted("Ma'lumotlar statistika va sertifikat uchun ishlatiladi, ustoz ko'radi."),
+      n > 1 ? back(() => step(n - 1)) : null, btn("Keyinroq", "", home));
+  };
+  step(1);
+}
+
+// ---------- Kunlik / oylik reja ----------
+function planPage() {
+  const box = el("div");
+  page(0, back(home), el("h1", "", "📅 Rejam"), muted("Mavzu testida 80% va undan yuqori olsangiz, mavzu bajarilgan hisoblanadi."),
+    later(box, loadMe(), () => {
+      const plan = me.plan;
+      let type = plan ? plan.type : "kun", target = plan ? plan.target : "";
+      const per = input("Nechta mavzu?", plan ? String(plan.per) : "1"); per.inputMode = "numeric";
+      const note = input("Rejangizni yozing (masalan: kechqurun 8-sinf huquq)", plan ? plan.note : "", "textarea");
+      const date = el("input", "field"); date.type = "date"; date.value = plan ? plan.exam : data.set.exam;
+      const pick = (list, on, set) => { const seg = el("div", "seg", ...list.map(([id, n]) => btn(n, id === on ? "on" : "", e => { set(id); seg.querySelectorAll("button").forEach(x => x.classList.remove("on")); e.currentTarget.classList.add("on"); }))); return seg; };
+      return [
+        plan ? card(el("b", "", plan.behind ? "⚠️ " + plan.behind + " ta mavzu orqadasiz" : "✅ Rejadasiz"),
+          muted((plan.type === "kun" ? "Kuniga " : "Oyiga ") + plan.per + " mavzu · bajarildi: " + Math.max(0, plan.done - plan.base) + " · kerak edi: " + (plan.expected - plan.base))) : null,
+        card(el("b", "", plan ? "Rejani yangilash" : "Yangi reja"),
+          pick([["kun", "Kunlik"], ["oy", "Oylik"]], type, v => type = v), per, note,
+          muted("Imtihon sanasi"), date, muted("Qaysi darajani olmoqchisiz?"),
+          pick(["C", "C+", "B", "B+", "A", "A+"].map(x => [x, x]), target, v => target = v),
+          muted("Orqada qolsangiz, bot soat 20:00 da eslatadi."),
+          btn("Saqlash", "main wide", async () => {
+            const r = await api("plan", { type, per: per.value, note: note.value, exam: date.value, target });
+            if (r.xato) return toast(r.xato);
+            data.set.exam = date.value; save(); planPage(); toast("Reja saqlandi ✅");
+          }),
+          plan ? btn("Rejani o'chirish", "opt wide", async () => { if (confirm("Reja o'chirilsinmi?")) { await api("plan", { off: true }); planPage(); } }) : null)
+      ];
+    }));
+}
+
+// ---------- Bo'limlar yo'li (sovg'alar bilan) va sinflar xaritasi ----------
+const fanTopics = () => shelf().flatMap(b => b.mavzular);
+const node = (m, i, next, again) => btn(bestOf(m) >= 80 ? "✓" : String(i + 1), "node" + (bestOf(m) >= 80 ? " done" : m === next ? " next" : ""), () => openTopic(m, again));
+function road() {
+  const topics = fanTopics(), next = nextTopic(), out = [];
+  data.gifts = data.gifts || {};
+  for (let from = 0; from < topics.length; from += 5) {
+    const part = topics.slice(from, from + 5), done = part.filter(m => bestOf(m) >= 80).length, key = fan + ":" + part[0].nom;
+    out.push(el("h2", "", (from / 5 + 1) + "-bo'lim · " + done + "/" + part.length));
+    part.forEach((m, j) => { const x = node(m, from + j, next, road); x.style.marginLeft = [0, 90, 130, 90, 0][j] + "px"; out.push(x); });
+    const ready = done === part.length && !data.gifts[key];
+    out.push(btn(data.gifts[key] ? "✅" : "🎁", "gift" + (ready ? " ready" : ""), () => {
+      if (data.gifts[key]) return toast("Bu sovg'a ochilgan");
+      if (!ready) return toast("Sovg'a uchun bo'limdagi barcha mavzularda 80% oling");
+      data.gifts[key] = 1; data.xp += 20; save(); road(); toast("🎁 +20 XP!");
+    }));
+  }
+  page(1, back(home), el("h1", "", "Bo'limlar yo'li"), muted(fanNom()), out.length ? el("div", "road", ...out) : card(muted("Mavzular tayyorlanmoqda.")));
+}
+function classMap() {
+  const next = nextTopic();
+  page(1, back(home), el("h1", "", "Sinflar xaritasi"), muted(fanNom()), ...shelf().map(b => card(
+    el("b", "", b.sinf + "-sinf · " + b.nom + " — " + b.mavzular.filter(m => bestOf(m) >= 80).length + "/" + b.mavzular.length),
+    b.mavzular.length ? el("div", "strip", ...b.mavzular.map((m, i) => node(m, i, next, classMap))) : muted("Tayyorlanmoqda"))));
+}
+
+// ---------- Materiallar (tarix) ----------
+const openUrl = url => /^https:\/\/t\.me\//.test(url) && tg && tg.openTelegramLink ? tg.openTelegramLink(url) : link_(url);
+// Havolalar: admin ilovaning o'zidan qo'shadi (video, Telegram post, katta fayl)
+function linkList(dir) {
+  const box = el("div"), draw = async () => {
+    const r = await api("links", { dir });
+    if (!box.isConnected) return;
+    const admin = isAdmin();
+    const name = input("Nomi (masalan: 1-dars videosi)"), url = input("Havola: https://t.me/...");
+    box.replaceChildren(...(r.list || []).flatMap(l => [item("🔗 " + l.title, "Ochish", () => openUrl(l.url)),
+      admin ? btn("🗑 «" + l.title + "» ni o'chirish", "opt", async () => { if (confirm("O'chirilsinmi?")) { await api("delLink", { id: l.id }); draw(); } }) : null]).filter(Boolean),
+      ...(admin ? [card(el("b", "", "➕ Havola qo'shish"), name, url, btn("Qo'shish", "main wide", async () => {
+        const x = await api("addLink", { dir, title: name.value, url: url.value.trim() });
+        if (x.xato) return toast(x.xato);
+        draw(); toast("Qo'shildi ✅");
+      }))] : []));
+  };
+  setTimeout(draw);
+  return box;
+}
+function folder(name, dir, from) {
+  page(1, back(from), el("h1", "", name), linkList(dir), el("h2", "", "PDF fayllar"), pdfList(dir),
+    isAdmin() ? btn("➕ PDF joylash", "main", () => link_(REPO + "/upload/main/pdf/" + dir)) : null);
+}
+const TEXTBOOKS = [[6, "", "Qadimgi dunyo tarixi", "darslik-6"],
+  ...[7, 8, 9, 10, 11].flatMap(g => [[g, "ozb", "O'zbekiston tarixi", "darslik-" + g + "-ozb"], [g, "jahon", "Jahon tarixi", "darslik-" + g + "-jahon"]])];
+const PARTS = [["📖", "Universal qo'llanma", "universal"], ["▶️", "Tushuntirish videolari", "video"], ["✅", "Mavzulashgan testlar", "testlar"],
+  ["🏛", "Sertifikat (mavzuli)", "sertifikat"], ["🕰", "Super xronologiya", "xronologiya"], ["📘", "Muhim qo'llanmalar", "muhim"],
+  ["📚", "Tarix kitoblari", "kitob"], ["📈", "Tahlil (mavzuli)", "tahlil"], ["💬", "Savol-javob", "savol"]];
+// Darslik mavzulari: faylda qism ("ozb" yoki "jahon") ko'rsatilmagan bo'lsa, O'zbekiston tarixiga kiradi
+const bookTopics = (g, qism) => BOOKS.filter(b => (b.fan || "tarix") === "tarix" && b.sinf === g && (!qism || (b.qism || "ozb") === qism)).flatMap(b => b.mavzular);
+function textbook(t) {
+  const [g, qism, name, dir] = t, title = g + "-sinf · " + name, again = () => textbook(t);
+  const topics = bookTopics(g, qism), tests = topics.filter(m => (m.testlar || []).length || m.savollar.length);
+  const tiles = PARTS.map(([icon, label, part]) => {
+    const state = el("span", "", "Hozircha bo'sh"), key = dir + "/" + part;
+    const x = btn("", "tile", () => {
+      if (part === "testlar") return page(1, back(again), el("h1", "", label), muted(title), ...tests.map(m => topicItem(m, () => textbook(t))),
+        linkList(key), pdfList(key), isAdmin() ? btn("➕ PDF joylash", "main", () => link_(REPO + "/upload/main/pdf/" + key)) : null);
+      folder(label, key, again);
+    });
+    x.append(el("i", "", icon), el("b", "", label), state);
+    return { x, state, key, fixed: part === "testlar" ? tests.length : 0 };
+  });
+  page(1, back(materials), el("h1", "", title), el("div", "tiles three-col", ...tiles.map(z => z.x)));
+  // Har bo'limda nechta material borligi
+  Promise.all([api("linkCounts", { dir: dir + "/" }), loadPdfs()]).then(([r]) => tiles.forEach(z => {
+    const n = z.fixed + ((r.list || []).find(l => l.dir === z.key) || { n: 0 }).n + (pdfs || []).filter(f => f.startsWith("/pdf/" + z.key + "/")).length;
+    if (n) z.state.textContent = n + " ochiq";
+  }));
+}
+function materials() {
+  page(1, back(home), el("h1", "", "📚 Materiallar"), el("h2", "", "Tarix darsliklari"),
+    el("div", "grid", ...TEXTBOOKS.map(t => { const x = btn("", "book", () => textbook(t)); x.append(el("b", "", t[0] + "-sinf"), el("div", "", t[2])); return x; })),
+    el("h2", "", "Umumiy materiallar"),
+    ...[["🏛", "Milliy sertifikat (umumiy)", "umumiy-material"], ["🗺", "Xaritalar", "xarita"], ["📈", "Tahlillar", "tahlil"], ["📋", "Imtihonda tushgan savollar", "tushgan"]]
+      .map(([i, n, dir]) => item(i + " " + n, "Ochish", () => folder(n, dir, materials))));
 }
 
 applyLook();

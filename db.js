@@ -8,6 +8,15 @@ export const daraja = ball => ball >= 70 ? "A+" : ball >= 65 ? "A" : ball >= 60 
 // Yozma javob: katta harf, probel va tinish belgilarisiz
 export const toza = t => String(t ?? "").toUpperCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/[ʻʼ]/g, "");
 
+const dayNo = (t = Date.now()) => Math.floor((t + 5 * 36e5) / DAY);
+// Reja holati: bugundan oldingi kunlar bo'yicha qancha mavzu bo'lishi kerak edi
+export function rejaHolati(json) {
+  if (!json) return null;
+  const p = JSON.parse(json), days = Math.max(0, dayNo() - p.start);
+  const expected = p.base + Math.floor(days * (p.type === "kun" ? p.per : p.per / 30));
+  return { ...p, expected, behind: Math.max(0, expected - p.done) };
+}
+
 export class Db extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -17,8 +26,12 @@ export class Db extends DurableObject {
       `attempts(code TEXT, uid INTEGER, started INTEGER, ts INTEGER, answers TEXT, wrong TEXT, correct INTEGER, total INTEGER, ball REAL, PRIMARY KEY(code, uid))`,
       `essays(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, topic TEXT, body TEXT, total REAL, comment TEXT, by TEXT, ts INTEGER)`,
       `queue(id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT, body TEXT)`,
+      `links(id INTEGER PRIMARY KEY AUTOINCREMENT, dir TEXT, title TEXT, url TEXT)`,
       `drafts(id INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER, msg INTEGER)`
     ].forEach(t => this.sql.exec("CREATE TABLE IF NOT EXISTS " + t));
+    const have = this.all("PRAGMA table_info(users)").map(c => c.name);
+    ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0"]
+      .filter(c => !have.includes(c.split(" ")[0])).forEach(c => this.sql.exec("ALTER TABLE users ADD COLUMN " + c));
   }
   all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
   one(q, ...a) { return this.all(q, ...a)[0] || null; }
@@ -32,11 +45,30 @@ export class Db extends DurableObject {
     if (started) this.sql.exec("UPDATE users SET started=1 WHERE id=?", u.id);
   }
   profile(id) {
-    const p = this.one("SELECT fam,ism,ota,remind FROM users WHERE id=?", id);
+    const p = this.one("SELECT fam,ism,ota,remind,region,district,status,goal,plan FROM users WHERE id=?", id);
+    p.plan = rejaHolati(p.plan);
     const ref = this.one("SELECT COUNT(*) n, COALESCE(SUM(tested),0) t FROM users WHERE ref=?", id);
     return { ...p, invited: ref.n, invitedTested: ref.t };
   }
   saveProfile(id, fam, ism, ota) { this.sql.exec("UPDATE users SET fam=?, ism=?, ota=? WHERE id=?", fam, ism, ota, id); }
+  onboard(id, p) {
+    this.sql.exec("UPDATE users SET fam=?, ism=?, region=?, district=?, status=?, goal=? WHERE id=?", p.fam, p.ism, p.region, p.district, p.status, p.goal, id);
+  }
+  setPlan(id, p) {
+    if (!p) return this.sql.exec("UPDATE users SET plan='' WHERE id=?", id) && null;
+    const done = this.one("SELECT done FROM users WHERE id=?", id).done;
+    const plan = JSON.stringify({ ...p, start: dayNo(), base: done, done });
+    this.sql.exec("UPDATE users SET plan=? WHERE id=?", plan, id);
+  }
+  progress(id, done) {
+    this.sql.exec("UPDATE users SET done=MAX(done,?) WHERE id=?", done, id);
+    const u = this.one("SELECT plan,done FROM users WHERE id=?", id);
+    if (u.plan) this.sql.exec("UPDATE users SET plan=? WHERE id=?", JSON.stringify({ ...JSON.parse(u.plan), done: u.done }), id);
+  }
+  stats() {
+    const by = col => this.all(`SELECT ${col} k, COUNT(*) n FROM users WHERE ${col}<>'' GROUP BY ${col} ORDER BY n DESC`);
+    return { total: this.one("SELECT COUNT(*) n FROM users").n, region: by("region"), status: by("status"), goal: by("goal") };
+  }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }
 
@@ -118,6 +150,12 @@ export class Db extends DurableObject {
     return { list: list.slice(0, 50), me: list.find(r => r.me) || null };
   }
 
+  // ---------- Materiallarga qo'shilgan havolalar ----------
+  links(dir) { return this.all("SELECT id,title,url FROM links WHERE dir=? ORDER BY id", dir); }
+  linkCounts(prefix) { return this.all("SELECT dir, COUNT(*) n FROM links WHERE substr(dir,1,?)=? GROUP BY dir", prefix.length, prefix); }
+  addLink(dir, title, url) { this.sql.exec("INSERT INTO links(dir,title,url) VALUES(?,?,?)", dir, title, url); }
+  delLink(id) { this.sql.exec("DELETE FROM links WHERE id=?", id); }
+
   // ---------- Esse ----------
   essayCount(id) { return this.one("SELECT COUNT(*) n FROM essays WHERE uid=? AND ts>?", id, Date.now() - DAY).n; }
   addEssay(id, topic, body, total, comment, by) {
@@ -156,6 +194,12 @@ export class Db extends DurableObject {
     const open = text => ({ text, reply_markup: { inline_keyboard: [[{ text: "Ilovani ochish", web_app: { url: this.env.APP_URL } }]] } });
     const daily = this.all("SELECT id FROM users WHERE started=1 AND remind=?", hour + ":00");
     daily.forEach(u => this.push("sendMessage", { chat_id: u.id, ...open("⏰ Bugungi mashq vaqti keldi. Kunlik 5 savol sizni kutmoqda!") }));
+    if (hour === 20) {
+      this.all("SELECT id, plan FROM users WHERE started=1 AND plan<>''").forEach(u => {
+        const p = rejaHolati(u.plan);
+        if (p.behind) this.push("sendMessage", { chat_id: u.id, ...open(`📅 Rejangizdan ${p.behind} ta mavzu orqadasiz.` + (p.note ? `\n\nRejangiz: ${p.note}` : "") + "\n\nBugun yetib oling!") });
+      });
+    }
     if (hour === 19) {
       // 2 kun kirmaganlarga, ko'pi bilan 3 kunda bir marta, 30 kundan keyin to'xtaydi
       const lazy = this.all("SELECT id, name FROM users WHERE started=1 AND seen<? AND seen>? AND reminded<?", now - 2 * DAY, now - 30 * DAY, now - 3 * DAY);

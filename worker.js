@@ -85,12 +85,27 @@ async function handleApi(request, env) {
   switch (b.act) {
     case "profile": return reply({ ...(await db.profile(u.id)), id: u.id, admin, ai: !!env.AI_KEY });
     case "save": await db.saveProfile(u.id, str(b.fam, 40), str(b.ism, 40), str(b.ota, 40)); return reply({ ok: true });
+    case "onboard": {
+      const p = { fam: str(b.fam, 40), ism: str(b.ism, 40), region: str(b.region, 30), district: str(b.district, 40), status: str(b.status, 20), goal: str(b.goal, 30) };
+      if (!p.ism || !p.region || !p.status || !p.goal) return reply({ xato: "Barcha savollarga javob bering" });
+      await db.onboard(u.id, p); return reply({ ok: true });
+    }
+    case "plan": {
+      if (b.off) { await db.setPlan(u.id, null); return reply({ ok: true }); }
+      const type = b.type === "oy" ? "oy" : "kun", per = parseInt(b.per);
+      if (!(per >= 1 && per <= (type === "kun" ? 20 : 300))) return reply({ xato: type === "kun" ? "Kuniga 1 dan 20 tagacha mavzu" : "Oyiga 1 dan 300 tagacha mavzu" });
+      await db.setPlan(u.id, { type, per, note: str(b.note, 300), target: str(b.target, 3), exam: str(b.exam, 10) });
+      return reply({ ok: true });
+    }
+    case "progress": await db.progress(u.id, Math.min(2000, Math.max(0, parseInt(b.done) || 0))); return reply({ ok: true });
     case "remind": await db.setRemind(u.id, ["16:00", "19:00", "21:00"].includes(b.time) ? b.time : ""); return reply({ ok: true });
     case "tested": await db.tested(u.id); return reply({ ok: true });
     case "open": return reply(await db.openMock(u.id, str(b.code, 20).toUpperCase()));
     case "submit": return reply(await db.submit(u.id, str(b.code, 20).toUpperCase(), b.answers));
     case "history": return reply({ list: await db.history(u.id) });
     case "rating": return reply(await db.rating(u.id, str(b.period, 8)));
+    case "links": return reply({ list: await db.links(str(b.dir, 60)) });
+    case "linkCounts": return reply({ list: await db.linkCounts(str(b.dir, 60)) });
     case "essays": return reply({ list: await db.myEssays(u.id) });
     case "essay": {
       if (Array.isArray(b.images) && b.images.length) return photoEssay(env, db, u, admin, str(b.topic, 600), b.images);
@@ -118,6 +133,13 @@ async function handleApi(request, env) {
   }
   if (!admin) return reply({ xato: "Ruxsat yo'q" }, 403);
   switch (b.act) {
+    case "addLink": {
+      const dir = str(b.dir, 60), title = str(b.title, 100), url = str(b.url, 300);
+      if (!dir || !title || !/^https:\/\/\S+$/.test(url)) return reply({ xato: "Nom va https:// bilan boshlanadigan havola yozing" });
+      await db.addLink(dir, title, url); return reply({ ok: true });
+    }
+    case "delLink": await db.delLink(Number(b.id) || 0); return reply({ ok: true });
+    case "stats": return reply(await db.stats());
     case "mocks": return reply({ list: await db.adminMocks() });
     case "newMock": {
       const key = mockKey(b);

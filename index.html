@@ -59,6 +59,9 @@ body.test{padding:8px 10px 90px;font-size:14px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;background:var(--card);padding:12px 4px;border-radius:14px;font-size:13px;line-height:1.2;border:2px solid transparent}
 .tile i{font-style:normal;font-size:26px}.tile span{font-weight:400;font-size:11px;color:var(--muted)}.tile.on{border-color:var(--accent);background:var(--soft)}
 .who{display:flex;gap:10px;align-items:center}.who i{font-style:normal;font-size:24px;background:var(--card);width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center}.who b{display:block}
+.road{display:flex;flex-direction:column;align-items:center;gap:14px}.road .node{width:58px;height:58px;font-size:18px}.road .gift{font-size:30px;width:64px;height:64px;border-radius:18px;border:3px solid var(--line);background:var(--card);padding:0}.road .gift.ready{border-color:#d9a520}.road h2{align-self:stretch;text-align:center}
+.tiles.three-col{grid-template-columns:repeat(3,minmax(0,1fr))}.three-col .tile{padding:10px 4px}.three-col .tile b{font-size:12px;overflow-wrap:anywhere}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px}.strip .node{flex:none}
 .path{display:flex;justify-content:space-between;margin:12px 0;position:relative}.path:before{content:"";position:absolute;left:8%;right:8%;top:19px;border-top:3px dashed var(--line)}
 .node{position:relative;width:40px;height:40px;padding:0;border-radius:50%;background:var(--card);border:3px solid var(--line)}.node.done{background:var(--accent);border-color:var(--accent);color:#fff}.node.next{border-color:var(--accent)}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.three b{display:block;font-size:19px}.three span{font-size:12px;color:var(--muted)}
@@ -214,7 +217,7 @@ function home() {
   const vars = VARIANTS.filter(fanniki), topics = BOOKS.filter(fanniki).flatMap(b => b.mavzular), next = nextTopic();
   const name = user ? user.first_name : "do'stim", t = todayData();
   const who = el("div", "who", el("i", "", data.set.hero), el("div", "", el("b", "", "Salom, " + name + "!"),
-    muted("O'quvchi · " + new Date().toLocaleDateString("ru-RU"))));
+    muted((data.set.status || "O'quvchi") + " · " + new Date().toLocaleDateString("ru-RU"))));
   const banner = el("div", "banner", el("b", "", NOM), el("span", "", "Tarixchi Usmonov"));
   const promo = btn("🎁 Hozircha barcha testlar bepul", "item", premium); promo.append(el("span", "", "Premium haqida"));
 
@@ -251,7 +254,12 @@ function home() {
   const essayBtn = fan === "onatili" ? btn("✍️ Esse tekshirish", "opt wide", essay) : null;
   page(0, who, banner, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
-    el("h2", "", "Fanni tanlang"), tiles, ask, path,
+    el("h2", "", "Fanni tanlang"), tiles, ask,
+    fan === "tarix" ? item("📚 Materiallar", "Darsliklar, xarita, tahlil", materials) : null,
+    fan === "tarix" ? item("❓ Ehtimoliy savollar", "Imtihonga tushishi mumkin", () => folder("Ehtimoliy savollar", "ehtimoliy", home)) : null,
+    path,
+    fan !== "tanqidiy" ? el("div", "tiles", ...[["🗺", "Sinflar xaritasi", classMap], ["🛣", "Bo'limlar yo'li", road], ["📅", "Rejam", planPage], ["📊", "Natijalarim", () => { tab = "Natijalar"; profile(); }]]
+      .map(([i, n, f]) => { const x = btn("", "tile", f); x.append(el("i", "", i), el("b", "", n)); return x; })) : null,
     el("h2", "", "Siz uchun bugun · " + tasks.filter(x => x[0]).length + "/" + tasks.length),
     ...tasks.map(([done, title, sub, fn]) => item((done ? "✅ " : "⬜️ ") + title, sub, fn)),
     tasks.length ? null : card(muted("Bu fan bo'yicha testlar tayyorlanmoqda.")), footer());
@@ -456,6 +464,7 @@ function finish() {
   touch(ok);
   data.results.unshift({ nom: s.name, pct, day: today() }); data.results.splice(30); save();
   if (data.tests === 1) api("tested");
+  api("progress", { done: doneTopics() });
   analysis(ok, pct, ok < s.list.length);
 }
 // Test tugagach tahlil: noto'g'ri javoblarga to'g'ri javob va izoh chiqadi
@@ -680,7 +689,7 @@ async function gate() {
     catch (e) { await new Promise(done => setTimeout(done, 1500)); }
   }
   r = r || { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." };
-  if (r.ok) return home();
+  if (r.ok) return start();
   screen(el("h1", "", "Obuna bo'ling"),
     card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
     r.kanal ? btn("📢 Telegram kanal", "opt", () => tg && tg.openTelegramLink ? tg.openTelegramLink(r.kanal) : window.open(r.kanal)) : null,
