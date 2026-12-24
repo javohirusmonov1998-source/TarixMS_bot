@@ -1,6 +1,9 @@
 name: Worker ornatish
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [worker.js, wrangler.toml, .github/workflows/deploy.yml]
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -9,4 +12,4 @@ jobs:
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: 2b76dc5c74c7c7c91ae80d373096297d
