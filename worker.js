@@ -1,5 +1,9 @@
-// Cloudflare Worker: majburiy obuna.
+// Cloudflare Worker: majburiy obuna, mock testlar, reyting, taklif, esse, postlar va eslatmalar.
 // Settings > Variables and Secrets: BOT_TOKEN (Secret), KALIT (Secret), APP_URL (Text), KANAL (Text, masalan @kanalim)
+// Ixtiyoriy: AI_KEY (Secret, Gemini API kaliti) - bo'lmasa esse ustozga yuboriladi; ADMIN (Text, username)
+import { Db } from "./db.js";
+import { baho, soz } from "./esse.js";
+export { Db };
 const enc = new TextEncoder();
 
 async function hmac(key, data) {
@@ -15,13 +19,137 @@ async function userId(initData, token) {
   const sign = await hmac(await hmac(enc.encode("WebAppData"), token), text);
   if ([...sign].map(b => b.toString(16).padStart(2, "0")).join("") !== hash) return null;
   if (Date.now() / 1000 - Number(p.get("auth_date")) > 86400) return null;
-  return JSON.parse(p.get("user") || "{}").id || null;
+  const user = JSON.parse(p.get("user") || "{}");
+  return user.id ? user : null;
+}
+
+const CORS = { "content-type": "application/json", "access-control-allow-origin": "*" };
+const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: CORS });
+const isAdmin = (env, u) => String(u.username || "").toLowerCase() === String(env.ADMIN || "Usmonov_Javohirbek").toLowerCase();
+const store = env => env.DB.get(env.DB.idFromName("asosiy"));
+const tgUrl = (env, method) => `${env.TG_API || "https://api.telegram.org"}/bot${env.BOT_TOKEN}/${method}`;
+
+// Admin kiritgan mock test kalitini tekshirib, tartibga soladi
+function mockKey(b) {
+  const letters = (t, set) => [...String(t || "").toUpperCase().replace(/\d+/g, "").replace(/[^A-Z]/g, "")].map(c => set.includes(c) ? c : "?");
+  const closed = letters(b.closed, "ABCD"), match = letters(b.match, "ABCDEF");
+  const written = String(b.written || "").split("\n").map(l => l.replace(/^\s*\d+\s*[a-bA-B]?\s*[).]\s*/, "").trim()).filter(Boolean)
+    .map(l => l.split(/[|\/;]/).map(x => x.trim()).filter(Boolean).slice(0, 4));
+  if (closed.includes("?")) return { xato: "Yopiq javoblarda faqat A, B, C, D bo'lsin" };
+  if (match.includes("?")) return { xato: "Moslashtirishda faqat A–F bo'lsin" };
+  if (closed.length + match.length + written.length < 1 || written.length > 60 || closed.length > 100 || match.length > 20) return { xato: "Javoblar kaliti bo'sh yoki juda katta" };
+  return { k: { closed, match, written } };
+}
+
+const limitText = "Kuniga 3 tagacha esse yuborish mumkin";
+
+// Varaqqa yozilgan esse: sun'iy intellekt o'qib baholaydi, kalit bo'lmasa yoki ishlamasa rasmlar ustozga yuboriladi
+async function photoEssay(env, db, u, admin, topic, list) {
+  const images = list.map(x => /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(x))?.[1]);
+  if (!topic) return reply({ xato: "Mavzuni yozing" });
+  if (images.length > 4 || images.some(x => !x || x.length > 1.8e6)) return reply({ xato: "1 tadan 4 tagacha rasm yuklang" });
+  if (await db.essayCount(u.id) >= 3 && !admin) return reply({ xato: limitText });
+  if (env.AI_KEY) {
+    try {
+      const r = await baho(env, topic, "", images);
+      if (r.unreadable) return reply({ xato: "Rasmni o'qib bo'lmadi. Yorug' joyda, tekis holda qayta suratga oling." });
+      await db.addEssay(u.id, topic, r.matn, r.total, r.comment, "ai");
+      return reply({ total: r.total, comment: r.comment, by: "ai", read: r.matn });
+    } catch (e) {}
+  }
+  const teacher = await db.adminId(env.ADMIN || "Usmonov_Javohirbek");
+  if (!teacher) return reply({ xato: "Hozircha rasmni tekshirib bo'lmaydi. Matnni yozib yuboring." });
+  const eid = await db.addEssay(u.id, topic, `📷 ${images.length} ta rasm bot chatingizga yuborildi.`, null, "", "");
+  for (const [i, data] of images.entries()) {
+    const form = new FormData();
+    form.set("chat_id", String(teacher));
+    form.set("caption", `Esse · ${[u.first_name, u.last_name].filter(Boolean).join(" ")} · ${i + 1}/${images.length}\n${topic}`.slice(0, 900));
+    form.set("photo", new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: "image/jpeg" }), "esse.jpg");
+    const r = await (await fetch(tgUrl(env, "sendPhoto"), { method: "POST", body: form })).json();
+    if (!r.ok) { await db.dropEssay(eid); return reply({ xato: "Rasm yuborilmadi. Qayta urinib ko'ring." }); }
+  }
+  return reply({ total: null, comment: "", by: "" });
+}
+
+async function handleApi(request, env) {
+  let b;
+  const size = Number(request.headers.get("content-length") || 0);
+  if (size > 8e6) return reply({ xato: "Juda katta so'rov" }, 413);
+  try { b = await request.json(); } catch (e) { return reply({ xato: "So'rov noto'g'ri" }, 400); }
+  const u = await userId(String(b.initData || ""), env.BOT_TOKEN);
+  if (!u) return reply({ xato: "Ilovani Telegram ichida qayta oching" }, 401);
+  const db = store(env), admin = isAdmin(env, u), str = (v, n) => String(v ?? "").trim().slice(0, n);
+  await db.seen(u);
+  const send = (method, body) => fetch(tgUrl(env, method), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  switch (b.act) {
+    case "profile": return reply({ ...(await db.profile(u.id)), id: u.id, admin, ai: !!env.AI_KEY });
+    case "save": await db.saveProfile(u.id, str(b.fam, 40), str(b.ism, 40), str(b.ota, 40)); return reply({ ok: true });
+    case "remind": await db.setRemind(u.id, ["16:00", "19:00", "21:00"].includes(b.time) ? b.time : ""); return reply({ ok: true });
+    case "tested": await db.tested(u.id); return reply({ ok: true });
+    case "open": return reply(await db.openMock(u.id, str(b.code, 20).toUpperCase()));
+    case "submit": return reply(await db.submit(u.id, str(b.code, 20).toUpperCase(), b.answers));
+    case "history": return reply({ list: await db.history(u.id) });
+    case "rating": return reply(await db.rating(u.id, str(b.period, 8)));
+    case "essays": return reply({ list: await db.myEssays(u.id) });
+    case "essay": {
+      if (Array.isArray(b.images) && b.images.length) return photoEssay(env, db, u, admin, str(b.topic, 600), b.images);
+      const topic = str(b.topic, 600), text = str(b.text, 8000);
+      if (!topic || !text) return reply({ xato: "Mavzu va esse matnini yozing" });
+      if (await db.essayCount(u.id) >= 3 && !admin) return reply({ xato: limitText });
+      let total = null, comment = "", by = "";
+      if (soz(text) < 100) { total = 2; comment = "Esse 100 so'zdan kam, shuning uchun mezonga ko'ra tekshirilmaydi va 2 ball."; by = "qoida"; }
+      else if (env.AI_KEY) {
+        try { ({ total, comment } = await baho(env, topic, text)); by = "ai"; } catch (e) { total = null; }
+      }
+      await db.addEssay(u.id, topic, text, total, comment, by);
+      return reply({ total, comment, by });
+    }
+    case "certificate": {
+      const m = /^data:image\/png;base64,(.+)$/.exec(String(b.image || ""));
+      if (!m) return reply({ xato: "Rasm yo'q" });
+      const form = new FormData();
+      form.set("chat_id", String(u.id));
+      form.set("caption", "Sertifikat namunasi (rasmiy emas)");
+      form.set("document", new Blob([Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))], { type: "image/png" }), "sertifikat-rasmiy-emas.png");
+      const r = await (await fetch(tgUrl(env, "sendDocument"), { method: "POST", body: form })).json();
+      return reply(r.ok ? { ok: true } : { xato: "Yuborilmadi. Botda /start bosing." });
+    }
+  }
+  if (!admin) return reply({ xato: "Ruxsat yo'q" }, 403);
+  switch (b.act) {
+    case "mocks": return reply({ list: await db.adminMocks() });
+    case "newMock": {
+      const key = mockKey(b);
+      if (key.xato) return reply(key);
+      const code = str(b.code, 20).toUpperCase(), title = str(b.title, 80);
+      if (!code || !title) return reply({ xato: "Test nomi va kodini yozing" });
+      const ok = await db.saveMock({ code, title, fan: str(b.fan, 12), k: key.k, minutes: Math.min(300, Math.max(1, parseInt(b.minutes) || 150)), pdf: str(b.pdf, 300) });
+      return reply(ok ? { ok: true, n: key.k.closed.length + key.k.match.length + key.k.written.length } : { xato: "Bu kod band" });
+    }
+    case "toggle": await db.toggleMock(str(b.code, 20), !!b.open); return reply({ ok: true });
+    case "delete": await db.deleteMock(str(b.code, 20)); return reply({ ok: true });
+    case "results": return reply({ list: await db.mockResults(str(b.code, 20)) });
+    case "pending": return reply({ list: await db.pendingEssays() });
+    case "grade": {
+      const total = Math.min(24, Math.max(0, Number(b.total) || 0)), comment = str(b.comment, 2000);
+      const e = await db.gradeEssay(Number(b.id), total, comment);
+      if (e) await send("sendMessage", { chat_id: e.uid, text: `✍️ Essengiz tekshirildi: ${total}/24\nMavzu: ${e.topic.slice(0, 100)}\n\n${comment}` });
+      return reply({ ok: true });
+    }
+  }
+  return reply({ xato: "Noma'lum amal" }, 400);
 }
 
 export default {
+  async scheduled(event, env) { await store(env).reminders(); },
   async fetch(request, env) {
     const url = new URL(request.url);
-    const api = async (method, body) => (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    if (url.pathname === "/api") {
+      if (request.method !== "POST") return reply({ ok: false }, 405);
+      return handleApi(request, env);
+    }
+    const api = async (method, body) => (await fetch(tgUrl(env, method), {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
     })).json();
 
@@ -43,13 +171,11 @@ export default {
 
     // Ilova shu manzil orqali obunani tekshiradi
     if (url.pathname === "/tekshir") {
-      const reply = (body, status = 200) => new Response(JSON.stringify(body), {
-        status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }
-      });
       if (request.method !== "POST") return reply({ ok: false }, 405);
-      const id = await userId(await request.text(), env.BOT_TOKEN);
-      if (!id) return reply({ ok: false, xato: "Ilovani Telegram ichida qayta oching" }, 401);
-      return reply({ ok: await obuna(id), kanal: link() });
+      const u = await userId(await request.text(), env.BOT_TOKEN);
+      if (!u) return reply({ ok: false, xato: "Ilovani Telegram ichida qayta oching" }, 401);
+      await store(env).seen(u);
+      return reply({ ok: await obuna(u.id), kanal: link() });
     }
 
     if (request.method !== "POST" || !env.KALIT ||
@@ -70,7 +196,27 @@ export default {
       return new Response("OK");
     }
 
+    // Admin posti: tasdiqlangach hammaga yuboriladi
+    if (cb && /^post:/.test(cb.data || "") && isAdmin(env, cb.from)) {
+      const [, id] = cb.data.split(":");
+      const n = id === "0" ? -1 : await store(env).broadcast(Number(id));
+      await api("answerCallbackQuery", { callback_query_id: cb.id });
+      await api("editMessageText", { chat_id: cb.message.chat.id, message_id: cb.message.message_id,
+        text: n < 0 ? "Bekor qilindi." : n ? `✅ ${n} kishiga yuborilmoqda.` : "Yuboriladigan hech kim yo'q yoki bu post allaqachon yuborilgan." });
+      return new Response("OK");
+    }
+
     const msg = update.message;
+    if (msg && msg.chat.type === "private") {
+      const ref = /^\/start ref_(\d+)/.exec(msg.text || "");
+      await store(env).seen(msg.from, { started: true, ref: ref ? Number(ref[1]) : null });
+      if (isAdmin(env, msg.from) && !(msg.text || "").startsWith("/")) {
+        const id = await store(env).draft(msg.chat.id, msg.message_id);
+        await api("sendMessage", { chat_id: msg.chat.id, reply_to_message_id: msg.message_id, text: "Shu post barcha foydalanuvchilarga yuborilsinmi?",
+          reply_markup: { inline_keyboard: [[{ text: "✅ Ha, yuborilsin", callback_data: "post:" + id }, { text: "❌ Yo'q", callback_data: "post:0" }]] } });
+        return new Response("OK");
+      }
+    }
     if (msg && msg.chat.type === "private" && msg.text && msg.text.startsWith("/start")) {
       if (await obuna(msg.from.id)) await welcome(msg.chat.id, msg.from.first_name);
       else await api("sendMessage", {

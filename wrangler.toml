@@ -2,3 +2,16 @@ name = "holy-field-cdbd"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 keep_vars = true
+
+# Ma'lumotlar ombori (bepul tarifda ishlaydi)
+[[durable_objects.bindings]]
+name = "DB"
+class_name = "Db"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Db"]
+
+# Har soatda eslatmalarni tekshiradi
+[triggers]
+crons = ["0 * * * *"]

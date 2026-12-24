@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [worker.js, wrangler.toml, .github/workflows/deploy.yml]
+    paths: [worker.js, db.js, esse.js, wrangler.toml, .github/workflows/deploy.yml]
 jobs:
   deploy:
     runs-on: ubuntu-latest
