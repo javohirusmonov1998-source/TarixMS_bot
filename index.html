@@ -306,8 +306,12 @@ async function gate() {
   if (!window.TEKSHIR_URL) return home();
   screen(card("Tekshirilmoqda..."));
   let r;
-  try { r = await (await fetch(window.TEKSHIR_URL, { method: "POST", body: (tg && tg.initData) || "" })).json(); }
-  catch (e) { r = { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." }; }
+  // Zaif internetda 3 martagacha urinib ko'radi
+  for (let i = 0; i < 3 && !r; i++) {
+    try { r = await (await fetch(window.TEKSHIR_URL, { method: "POST", body: (tg && tg.initData) || "" })).json(); }
+    catch (e) { await new Promise(done => setTimeout(done, 1500)); }
+  }
+  r = r || { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." };
   if (r.ok) return home();
   screen(el("h1", "", "Obuna bo'ling"),
     card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
