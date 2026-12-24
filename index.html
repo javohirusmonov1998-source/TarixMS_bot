@@ -220,8 +220,9 @@ function home() {
 
   const tiles = el("div", "tiles", ...mine().map(([id, icon, nom]) => {
     const n = VARIANTS.filter(v => (v.fan || "tarix") === id).length;
+    const tests = BOOKS.filter(x => (x.fan || "tarix") === id).flatMap(x => x.mavzular).reduce((t, m) => t + (m.testlar || []).length, 0);
     const x = btn("", "tile" + (id === fan ? " on" : ""), () => { fan = id; home(); });
-    x.append(el("i", "", icon), el("b", "", nom), el("span", "", n ? n + " ta variant" : "Tez orada"));
+    x.append(el("i", "", icon), el("b", "", nom), el("span", "", n ? n + " ta variant" : tests ? tests + " ta test" : "Tez orada"));
     return x;
   }));
 
@@ -281,17 +282,19 @@ function books() {
   };
   search.oninput = show;
   const vars = VARIANTS.filter(fanniki);
+  const others = [el("h2", "", "Boshqa fanlar"), ...FANLAR.filter(f => f[0] !== fan).map(([id, icon, nom]) => item(icon + " " + nom, "O'tish", () => {
+    if (!data.set.subjects.includes(id)) data.set.subjects.push(id); fan = id; save(); books();
+  }))];
+  if (fan === "tanqidiy") return page(1, el("h1", "", "Fan"), fanChips(books), empty(), ...others);
   const view = (b, cls) => {
     const n = qCount(b) + tCount(b), x = btn("", cls, () => n ? book(b) : toast(b.sinf + "-sinf testlari tayyorlanmoqda"));
     if (cls === "book") x.append(el("b", "", b.sinf + "-sinf"), el("div", "", b.nom), muted(n ? n + " ta savol" : "Tez orada"));
     else x.append(b.sinf + "-sinf · " + b.nom, el("span", "", n ? n + " ta savol" : "Tayyorlanmoqda"));
     return x;
   };
-  body.append(fan === "tanqidiy" ? "" : item("📖 Darslik savol-javob", "Bilardim · Bilmasdim", qa), el("h2", "", "Imtihon variantlari"), fan !== "tanqidiy" ? item("🎓 Milliy sertifikat testlari", "Mock, qo'llanma, darslik bo'yicha", certificate) : item("Milliy sertifikat", vars.length ? vars.length + " ta variant" : "Tayyorlanmoqda", exams),
+  body.append(item("📖 Darslik savol-javob", "Bilardim · Bilmasdim", qa), el("h2", "", "Imtihon variantlari"), item("🎓 Milliy sertifikat testlari", "Mock, qo'llanma, darslik bo'yicha", certificate),
     el("h2", "", "Kitoblar"), data.set.books === "javon" ? el("div", "grid", ...shelf().map(b => view(b, "book"))) : el("div", "", ...shelf().map(b => view(b, "item"))),
-    el("h2", "", "Boshqa fanlar"), ...FANLAR.filter(f => f[0] !== fan).map(([id, icon, nom]) => item(icon + " " + nom, "O'tish", () => {
-      if (!data.set.subjects.includes(id)) data.set.subjects.push(id); fan = id; save(); books();
-    })));
+    ...others);
   page(1, el("h1", "", "Fan"), fanChips(books), search, found, body);
   show();
 }
@@ -474,7 +477,10 @@ function analysis(ok, pct, wrongOnly) {
     ...(wrongOnly && !bad ? [card("Xato yo'q. Barakalla! 🎉")] : cards));
   bottom(btn("Bosh sahifa", "main", home));
 }
+// Tanqidiy fikrlashda sinflarga bo'linmaydi, mavzular keyin qo'shiladi
+const empty = () => card(el("b", "", "Tanqidiy fikrlash"), muted("Mavzular keyinroq qo'shiladi."));
 function exams() {
+  if (fan === "tanqidiy") return page(2, el("h1", "", "Imtihon"), fanChips(exams), empty());
   const vars = VARIANTS.filter(fanniki), left = daysLeft();
   const info = v => (v.yopiq || []).length + " yopiq · " + (v.ochiq || []).length + " ochiq · " + (v.daqiqa || 90) + " daqiqa";
   const first = vars.find(v => !data.results.some(r => r.nom === v.nom));
@@ -487,7 +493,7 @@ function exams() {
       btn("Imtihon sanasini belgilash", "white main", () => { tab = "Sozlamalar"; profile(); })),
     el("h2", "", "Darslik bo'yicha mock"), muted("30 tagacha savol, har biriga 1 daqiqa"),
     ...shelf().map(b => (qCount(b) >= 4 || tCount(b)) ? item(b.sinf + "-sinf · " + b.nom, "Boshlash", () => mock(b)) : item(b.sinf + "-sinf · " + b.nom, "Testlar tayyorlanmoqda")),
-    el("h2", "", "Boshqa imtihonlar"), item("Milliy sertifikat", vars.length ? vars.length + " ta variant" : "Tez orada"), item("Attestatsiya", "Tez orada"));
+    el("h2", "", "Boshqa imtihonlar"), item("Milliy sertifikat testlari", "Mock, qo'llanma, darslik bo'yicha", certificate), item("Attestatsiya", "Tez orada"));
 }
 
 // ---------- Milliy sertifikat testlari bo'limi ----------
