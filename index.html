@@ -337,7 +337,7 @@ function quit() { if (confirm("Testdan chiqasizmi?")) home(); }
 function flash(show) {
   const [q, a, note] = s.q[s.i];
   const extra = el("div", "row", btn("⚙️", "", () => { tab = "Sozlamalar"; profile(() => flash(false)); }), btn("▦", "", () => grid(flash)));
-  const ask_ = el("div", "q", q), ans = show ? el("div", "a", a) : null;
+  const ask_ = el("div", "q", q), ans = show ? el("div", "a", "✅ To'g'ri javob: " + a) : null;
   const hint = show && note && data.set.note === "ha" ? muted(note) : null;
   const body = !show || data.set.view === "ichida" ? [card(ask_, ans, hint)]
     : data.set.view === "yonma-yon" ? [el("div", "two", card(ask_), card(ans, hint))] : [card(ask_), card(ans, hint)];
