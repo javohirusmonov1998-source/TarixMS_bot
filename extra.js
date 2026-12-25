@@ -3,7 +3,7 @@ const API = window.TEKSHIR_URL ? new URL("/api", window.TEKSHIR_URL).href : "";
 let me = null;
 async function api(act, extra) {
   if (!API) return { xato: "Server ulanmagan" };
-  try { return await (await fetch(API, { method: "POST", body: JSON.stringify({ ...extra, act, initData: (tg && tg.initData) || "" }) })).json(); }
+  try { return await (await fetch(API, { method: "POST", body: JSON.stringify({ ...extra, act, initData: (tg && tg.initData) || "" }) })).json().then(r => { if (r.yopiq) locked(r.yopiq); return r; }); }
   catch (e) { return { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." }; }
 }
 const loadMe = async () => { const r = await api("profile"); if (!r.xato) me = r; return r; };
@@ -173,23 +173,39 @@ function percentCard(title, list, total) {
     return [name, line];
   }) : [muted("Hali ma'lumot yo'q")]));
 }
-// Admin uchun foydalanuvchilar ro'yxati: qidiruv bilan, har safar 50 tadan
+// Admin uchun foydalanuvchilar ro'yxati: qidiruv, holat bo'yicha saralash, ochish va bloklash
+const holat = u => u.access === "blocked" ? "blok" : u.access === "open" ? "ochiq" : u.left ? "sinov" : "tugadi";
+const HOLAT = { sinov: "⏳ Sinovda", tugadi: "🔒 Tugagan", ochiq: "✅ Ochiq", blok: "🚫 Blok" };
 function usersPage() {
-  const search = input("🔍 Ism, username yoki hudud"), box = el("div");
+  const search = input("🔍 Ism, username, hudud yoki ID"), box = el("div");
   search.type = "search";
   page(2, back(statsPage), el("h1", "", "Foydalanuvchilar ro'yxati"), search, later(box, api("users"), r => {
-    const found = el("div"); let shown = 50;
+    const found = el("div"); let shown = 50, filter = "";
     const fio = u => ((u.fam || "") + " " + (u.ism || "")).trim() || u.name || "Ismsiz";
+    const isMe = u => String(u.username || "").toLowerCase() === ADMIN.toLowerCase();
+    const set = async (u, access, ask) => {
+      if (!confirm(fio(u) + ": " + ask)) return;
+      const x = await api("access", { id: u.id, access });
+      if (x.xato) return toast(x.xato);
+      u.access = access; draw(); toast("Saqlandi ✅");
+    };
+    const actions = u => isMe(u) ? [] : [
+      u.access !== "open" ? btn("✅ Bepul ochib berish", "opt", () => set(u, "open", "kirish ochilsinmi?")) : btn("↩️ Ochiqlikni bekor qilish", "opt", () => set(u, "", "ochiqlik bekor qilinsinmi?")),
+      u.access !== "blocked" ? btn("🚫 Bloklash", "opt", () => set(u, "blocked", "bloklansinmi?")) : btn("🔓 Blokdan chiqarish", "opt", () => set(u, "", "blokdan chiqarilsinmi?"))];
     const draw = () => {
       const q = search.value.trim().toLowerCase();
-      const list = r.list.filter(u => !q || [fio(u), u.name, u.username, u.region, u.district, u.status, u.goal].join(" ").toLowerCase().includes(q));
-      found.replaceChildren(muted(list.length + " kishi"), ...list.slice(0, shown).map((u, i) => card(
+      const list = r.list.filter(u => (!filter || holat(u) === filter) && (!q || [fio(u), u.name, u.username, u.region, u.district, u.status, u.goal, u.id].join(" ").toLowerCase().includes(q)));
+      found.replaceChildren(el("div", "chips", ...[["", "Hammasi"], ...Object.entries(HOLAT)].map(([k, n]) =>
+          btn(n + " " + r.list.filter(u => !k || holat(u) === k).length, k === filter ? "on" : "", () => { filter = k; shown = 50; draw(); }))),
+        muted(list.length + " kishi · oxirgi kirganlar tepada"), ...list.slice(0, shown).map((u, i) => card(
         el("b", "", i + 1 + ". " + fio(u)),
+        muted(isMe(u) ? "👑 Admin" : HOLAT[holat(u)] + (holat(u) === "sinov" ? " · " + u.left + " kun qoldi" : "")),
         u.region || u.district ? muted("📍 " + [u.region, u.district].filter(Boolean).join(", ")) : null,
         u.status ? muted("👤 " + u.status) : muted("Anketa to'ldirilmagan"),
         u.goal ? muted("🎯 " + u.goal) : null,
         u.seen ? muted("🕒 " + new Date(u.seen).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "short" })) : null,
-        u.username ? btn("✈️ @" + u.username, "opt", () => openUrl("https://t.me/" + u.username)) : null)),
+        u.username ? btn("✈️ @" + u.username, "opt", () => openUrl("https://t.me/" + u.username)) : null,
+        ...actions(u))),
         ...(list.length > shown ? [btn("Yana ko'rsatish", "main wide", () => { shown += 50; draw(); })] : []));
     };
     search.oninput = () => { shown = 50; draw(); };
@@ -326,6 +342,7 @@ const GOALS = ["Milliy sertifikat", "Attestatsiya", "Vazir jamg'armasi", "Olimpi
 async function start() {
   screen(card("Yuklanmoqda..."));
   const r = await Promise.race([loadMe(), new Promise(done => setTimeout(done, 6000, { xato: "kutildi" }))]);
+  if (r.yopiq) return;
   if (r.xato) return home();
   data.set.status = r.status; save();
   api("progress", { done: doneTopics() });

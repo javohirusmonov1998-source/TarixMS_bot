@@ -1,7 +1,7 @@
 // Ma'lumotlar ombori (Cloudflare Durable Object + SQLite) va xabar navbati
 import { DurableObject } from "cloudflare:workers";
 
-const DAY = 864e5;
+const DAY = 864e5, TRIAL = 7 * DAY;
 // Toshkent vaqti (UTC+5)
 const local = (t = Date.now()) => new Date(t + 5 * 36e5);
 export const daraja = ball => ball >= 70 ? "A+" : ball >= 65 ? "A" : ball >= 60 ? "B+" : ball >= 55 ? "B" : ball >= 50 ? "C+" : ball >= 46 ? "C" : "";
@@ -30,7 +30,7 @@ export class Db extends DurableObject {
       `drafts(id INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER, msg INTEGER)`
     ].forEach(t => this.sql.exec("CREATE TABLE IF NOT EXISTS " + t));
     const have = this.all("PRAGMA table_info(users)").map(c => c.name);
-    ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0"]
+    ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0", "since INTEGER", "access TEXT DEFAULT ''"]
       .filter(c => !have.includes(c.split(" ")[0])).forEach(c => this.sql.exec("ALTER TABLE users ADD COLUMN " + c));
   }
   all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -43,7 +43,16 @@ export class Db extends DurableObject {
     if (!old) this.sql.exec("INSERT INTO users(id,name,username,ref,seen) VALUES(?,?,?,?,?)", u.id, name, u.username || "", ref && ref !== u.id ? ref : null, Date.now());
     else this.sql.exec("UPDATE users SET name=?, username=?, seen=? WHERE id=?", name, u.username || "", Date.now(), u.id);
     if (started) this.sql.exec("UPDATE users SET started=1 WHERE id=?", u.id);
+    // Bepul hafta birinchi kirishdan boshlanadi (eski foydalanuvchilarda ham keyingi kirishidan)
+    this.sql.exec("UPDATE users SET since=? WHERE id=? AND since IS NULL", Date.now(), u.id);
   }
+  // Kirish holati: "" ochiq, "blok" bloklangan, "tugadi" bepul hafta tugagan
+  lock(id) {
+    const u = this.one("SELECT since,access FROM users WHERE id=?", id);
+    if (u.access === "blocked") return "blok";
+    return u.access !== "open" && Date.now() - u.since > TRIAL ? "tugadi" : "";
+  }
+  setAccess(id, access) { this.sql.exec("UPDATE users SET access=? WHERE id=?", access, id); }
   profile(id) {
     const p = this.one("SELECT fam,ism,ota,remind,region,district,status,goal,plan FROM users WHERE id=?", id);
     p.plan = rejaHolati(p.plan);
@@ -74,7 +83,8 @@ export class Db extends DurableObject {
     return { total: this.one("SELECT COUNT(*) n FROM users").n, answered: rows.length, region: by("region"), status: by("status"), goal };
   }
   userList() {
-    return this.all("SELECT name,username,fam,ism,region,district,status,goal,seen FROM users ORDER BY seen DESC LIMIT 3000");
+    return this.all("SELECT id,name,username,fam,ism,region,district,status,goal,seen,since,access FROM users ORDER BY seen DESC LIMIT 3000")
+      .map(u => ({ ...u, left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 7 }));
   }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }
@@ -187,7 +197,7 @@ export class Db extends DurableObject {
     const d = this.one("SELECT * FROM drafts WHERE id=?", draftId);
     if (!d) return 0; // ikki marta bosilsa qayta yuborilmaydi
     this.sql.exec("DELETE FROM drafts WHERE id=?", draftId);
-    const users = this.all("SELECT id FROM users WHERE started=1 AND id<>?", d.chat);
+    const users = this.all("SELECT id FROM users WHERE access<>'blocked' AND started=1 AND id<>?", d.chat);
     const reply_markup = { inline_keyboard: [[{ text: "Ilovani ochish", web_app: { url: this.env.APP_URL } }]] };
     users.forEach(u => this.push("copyMessage", { chat_id: u.id, from_chat_id: d.chat, message_id: d.msg, reply_markup }));
     await this.wake();
@@ -199,17 +209,17 @@ export class Db extends DurableObject {
   async reminders() {
     const hour = local().getUTCHours(), now = Date.now();
     const open = text => ({ text, reply_markup: { inline_keyboard: [[{ text: "Ilovani ochish", web_app: { url: this.env.APP_URL } }]] } });
-    const daily = this.all("SELECT id FROM users WHERE started=1 AND remind=?", hour + ":00");
+    const daily = this.all("SELECT id FROM users WHERE access<>'blocked' AND started=1 AND remind=?", hour + ":00");
     daily.forEach(u => this.push("sendMessage", { chat_id: u.id, ...open("⏰ Bugungi mashq vaqti keldi. Kunlik 5 savol sizni kutmoqda!") }));
     if (hour === 20) {
-      this.all("SELECT id, plan FROM users WHERE started=1 AND plan<>''").forEach(u => {
+      this.all("SELECT id, plan FROM users WHERE access<>'blocked' AND started=1 AND plan<>''").forEach(u => {
         const p = rejaHolati(u.plan);
         if (p.behind) this.push("sendMessage", { chat_id: u.id, ...open(`📅 Rejangizdan ${p.behind} ta mavzu orqadasiz.` + (p.note ? `\n\nRejangiz: ${p.note}` : "") + "\n\nBugun yetib oling!") });
       });
     }
     if (hour === 19) {
       // 2 kun kirmaganlarga, ko'pi bilan 3 kunda bir marta, 30 kundan keyin to'xtaydi
-      const lazy = this.all("SELECT id, name FROM users WHERE started=1 AND seen<? AND seen>? AND reminded<?", now - 2 * DAY, now - 30 * DAY, now - 3 * DAY);
+      const lazy = this.all("SELECT id, name FROM users WHERE access<>'blocked' AND started=1 AND seen<? AND seen>? AND reminded<?", now - 2 * DAY, now - 30 * DAY, now - 3 * DAY);
       lazy.forEach(u => {
         this.push("sendMessage", { chat_id: u.id, ...open("👋 " + u.name + ", sizni sog'indik! Ikki kundan beri mashq qilmadingiz. Seriyani tiklaymizmi?") });
         this.sql.exec("UPDATE users SET reminded=? WHERE id=?", now, u.id);

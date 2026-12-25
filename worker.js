@@ -80,6 +80,8 @@ async function handleApi(request, env) {
   if (!u) return reply({ xato: "Ilovani Telegram ichida qayta oching" }, 401);
   const db = store(env), admin = isAdmin(env, u), str = (v, n) => String(v ?? "").trim().slice(0, n);
   await db.seen(u);
+  const yopiq = admin ? "" : await db.lock(u.id);
+  if (yopiq) return reply({ xato: "Kirish yopilgan", yopiq }, 403);
   const send = (method, body) => fetch(tgUrl(env, method), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
   switch (b.act) {
@@ -141,6 +143,11 @@ async function handleApi(request, env) {
     case "delLink": await db.delLink(Number(b.id) || 0); return reply({ ok: true });
     case "stats": return reply(await db.stats());
     case "users": return reply({ list: await db.userList() });
+    case "access": {
+      const access = ["", "open", "blocked"].includes(b.access) ? b.access : null;
+      if (access === null) return reply({ xato: "Noto'g'ri amal" }, 400);
+      await db.setAccess(Number(b.id) || 0, access); return reply({ ok: true });
+    }
     case "mocks": return reply({ list: await db.adminMocks() });
     case "newMock": {
       const key = mockKey(b);
@@ -198,6 +205,8 @@ export default {
       const u = await userId(await request.text(), env.BOT_TOKEN);
       if (!u) return reply({ ok: false, xato: "Ilovani Telegram ichida qayta oching" }, 401);
       await store(env).seen(u);
+      const yopiq = isAdmin(env, u) ? "" : await store(env).lock(u.id);
+      if (yopiq) return reply({ ok: false, yopiq, id: u.id });
       return reply({ ok: await obuna(u.id), kanal: link() });
     }
 

@@ -83,6 +83,7 @@ body:not(.calm) #app{animation:in .2s ease}@keyframes in{from{opacity:.3}to{opac
 .dot{width:40px;height:40px;padding:0;border-radius:50%;border:2px solid var(--accent);background:none}.dot.on{background:var(--accent);color:#fff}
 .sticky{position:sticky;top:0;z-index:10;background:var(--bg);padding:6px 0}
 .url{margin-top:10px;padding:10px;border:1px dashed var(--accent);border-radius:10px;word-break:break-all;user-select:all;font-size:14px}
+.lock{text-align:center;padding:60px 8px 20px}.lock i{font-size:56px;font-style:normal}
 .note{white-space:pre-line;font-size:14px;margin-top:8px}
 .modal>.opt,.modal>.main{position:static;width:100%;margin-top:10px}
 .foot{text-align:center;margin-top:22px}
@@ -226,7 +227,7 @@ function home() {
   const who = el("div", "who", el("i", "", data.set.hero), el("div", "", el("b", "", "Salom, " + name + "!"),
     muted((data.set.status || "O'quvchi") + " · " + new Date().toLocaleDateString("ru-RU"))));
   const banner = el("div", "banner", el("b", "", NOM), el("span", "", "Tarixchi Usmonov"));
-  const promo = btn("🎁 Hozircha barcha testlar bepul", "item", premium); promo.append(el("span", "", "Premium haqida"));
+  const promo = btn("🎁 Birinchi 7 kun bepul", "item", premium); promo.append(el("span", "", "Premium haqida"));
 
   const tiles = el("div", "tiles", ...mine().map(([id, icon, nom]) => {
     const n = VARIANTS.filter(v => (v.fan || "tarix") === id).length;
@@ -590,7 +591,7 @@ const som = n => String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " so'm";
 function premium() {
   const pay = btn("💳 To'lov qilish · Tez orada", "white main", () => {}); pay.disabled = true;
   page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov va foiz"),
-    el("div", "card hero", muted("Sizning foizingiz"), el("h1", "", "0%"), bar(0), muted("Hozircha barcha testlar hammaga bepul")),
+    el("div", "card hero", muted("Sizning foizingiz"), el("h1", "", "0%"), bar(0), muted("Birinchi 7 kun bepul")),
     card(el("b", "", "Qanday ishlaydi?"), muted("1. Istalgan summani tanlaysiz."), muted("2. To'lov foizga aylanadi."), muted("3. 100% bo'lganda Premium ochiladi (" + som(PRICE) + ").")),
     card(el("b", "", "Summani tanlang"),
       el("div", "seg sums", ...[5000, 10000, 20000, 30000, 50000, 100000].map(v => btn(som(v), v === amount ? "on" : "", () => { amount = v; premium(); }))),
@@ -705,6 +706,15 @@ function translit(node) {
 new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? translit(m.target) : m.addedNodes.forEach(translit)))
   .observe(document.body, { childList: true, subtree: true, characterData: true });
 
+// Bepul hafta tugagan yoki admin bloklagan foydalanuvchi ko'radigan ekran
+function locked(why, id) {
+  const blok = why === "blok";
+  screen(el("div", "lock", el("i", "", blok ? "🚫" : "🔒"), el("h1", "", blok ? "Kirish yopilgan" : "Bepul hafta tugadi"),
+    muted(blok ? "Savol bo'lsa, admin bilan bog'laning." : "Natijalaringiz saqlanib qoladi. Kursga yozilsangiz, shu yerdan davom etasiz.")),
+    btn(blok ? "✈️ Admin bilan bog'lanish" : "Kursga yozilish", "main wide", () => link("https://t.me/" + ADMIN)),
+    btn("Qayta urinish", "opt", gate), id ? muted("Sizning ID: " + id) : null);
+}
+
 // Majburiy obuna: tekshiruvdan o'tmaguncha ilova ochilmaydi
 async function gate() {
   if (!window.TEKSHIR_URL) return home();
@@ -717,12 +727,13 @@ async function gate() {
   }
   r = r || { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." };
   if (r.ok) return start();
+  if (r.yopiq) return locked(r.yopiq, r.id);
   screen(el("h1", "", "Obuna bo'ling"),
     card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
     r.kanal ? btn("📢 Telegram kanal", "opt", () => tg && tg.openTelegramLink ? tg.openTelegramLink(r.kanal) : window.open(r.kanal)) : null,
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js?v=2"></script>
+<script src="extra.js?v=3"></script>
 </body>
 </html>
