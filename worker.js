@@ -82,6 +82,7 @@ async function handleApi(request, env) {
   await db.seen(u);
   const yopiq = admin ? "" : await db.lock(u.id);
   if (yopiq) return reply({ xato: "Kirish yopilgan", yopiq }, 403);
+  const fans = admin ? null : await db.fansOf(u.id);
   const send = (method, body) => fetch(tgUrl(env, method), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
   switch (b.act) {
@@ -102,7 +103,7 @@ async function handleApi(request, env) {
     case "progress": await db.progress(u.id, Math.min(2000, Math.max(0, parseInt(b.done) || 0))); return reply({ ok: true });
     case "remind": await db.setRemind(u.id, ["16:00", "19:00", "21:00"].includes(b.time) ? b.time : ""); return reply({ ok: true });
     case "tested": await db.tested(u.id); return reply({ ok: true });
-    case "open": return reply(await db.openMock(u.id, str(b.code, 20).toUpperCase()));
+    case "open": return reply(await db.openMock(u.id, str(b.code, 20).toUpperCase(), fans));
     case "submit": return reply(await db.submit(u.id, str(b.code, 20).toUpperCase(), b.answers));
     case "history": return reply({ list: await db.history(u.id) });
     case "rating": return reply(await db.rating(u.id, str(b.period, 8)));
@@ -110,6 +111,7 @@ async function handleApi(request, env) {
     case "linkCounts": return reply({ list: await db.linkCounts(str(b.dir, 60)) });
     case "essays": return reply({ list: await db.myEssays(u.id) });
     case "essay": {
+      if (fans && !fans.includes("onatili")) return reply({ xato: "Ona tili fani sizga ochilmagan" });
       if (Array.isArray(b.images) && b.images.length) return photoEssay(env, db, u, admin, str(b.topic, 600), b.images);
       const topic = str(b.topic, 600), text = str(b.text, 8000);
       if (!topic || !text) return reply({ xato: "Mavzu va esse matnini yozing" });
@@ -143,6 +145,10 @@ async function handleApi(request, env) {
     case "delLink": await db.delLink(Number(b.id) || 0); return reply({ ok: true });
     case "stats": return reply(await db.stats());
     case "users": return reply({ list: await db.userList() });
+    case "fans": {
+      const list = ["tarix", "huquq", "tanqidiy", "onatili"].filter(f => Array.isArray(b.fans) && b.fans.includes(f));
+      await db.setFans(Number(b.id) || 0, list); return reply({ ok: true });
+    }
     case "access": {
       const access = ["", "open", "blocked"].includes(b.access) ? b.access : null;
       if (access === null) return reply({ xato: "Noto'g'ri amal" }, 400);
@@ -207,7 +213,7 @@ export default {
       await store(env).seen(u);
       const yopiq = isAdmin(env, u) ? "" : await store(env).lock(u.id);
       if (yopiq) return reply({ ok: false, yopiq, id: u.id });
-      return reply({ ok: await obuna(u.id), kanal: link() });
+      return reply({ ok: await obuna(u.id), kanal: link(), fans: isAdmin(env, u) ? null : await store(env).fansOf(u.id) });
     }
 
     if (request.method !== "POST" || !env.KALIT ||

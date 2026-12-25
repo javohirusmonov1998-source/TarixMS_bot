@@ -187,6 +187,16 @@ const footer = () => el("div", "muted foot", "Tarixchi Usmonov · Muallif: " + A
 
 const FANLAR = [["tarix", "📜", "Tarix"], ["huquq", "⚖️", "Huquq"], ["tanqidiy", "🧠", "Tanqidiy fikrlash"], ["onatili", "✍️", "Ona tili va adabiyot"]];
 let fan = "tarix";
+// Ochiq fanlar (serverdan keladi): null bo'lsa hammasi ochiq
+let allowed = null;
+const ruxsat = id => !allowed || allowed.includes(id);
+const fanOf = m => (BOOKS.find(b => b.mavzular.includes(m)) || {}).fan || "tarix";
+const tanla = id => { if (!ruxsat(id)) { fanYopiq(id); return false; } fan = id; return true; };
+function fanYopiq(id) {
+  page(0, btn("← Orqaga", "", home), el("div", "lock", el("i", "", "🔒"), el("h1", "", FANLAR.find(f => f[0] === id)[2] + " yopiq"),
+    muted("Bu fan uchun kursga yozilsangiz, admin ochib beradi.")),
+    btn("Kursga yozilish", "main wide", () => link("https://t.me/" + ADMIN)));
+}
 // Fani ko'rsatilmagan variant va kitoblar Tarixga tegishli
 const fanniki = x => (x.fan || "tarix") === fan;
 const fanNom = () => FANLAR.find(f => f[0] === fan)[2];
@@ -204,9 +214,9 @@ const gradeName = g => fan === "onatili" ? "Ona tili va adabiyot" : g === 6 ? "Q
 const qCount = b => b.mavzular.reduce((n, m) => n + m.savollar.length, 0);
 const tCount = b => b.mavzular.reduce((n, m) => n + (m.testlar || []).length, 0);
 const size = m => [(m.testlar || []).length && m.testlar.length + " ta test", m.savollar.length && m.savollar.length + " ta savol-javob"].filter(Boolean).join(" · ");
-const topicTest = m => variant({ nom: m.nom + " (test)", daqiqa: m.testlar.length, yopiq: m.testlar });
+const topicTest = m => !ruxsat(fanOf(m)) ? fanYopiq(fanOf(m)) : variant({ nom: m.nom + " (test)", daqiqa: m.testlar.length, yopiq: m.testlar });
 // Testi bor mavzuda avval tur tanlanadi, qolganlarida darhol savol-javob ochiladi
-const openTopic = (m, back) => m.testlar && m.testlar.length ? topicMenu(m, back) : practice(m);
+const openTopic = (m, back) => !ruxsat(fanOf(m)) ? fanYopiq(fanOf(m)) : m.testlar && m.testlar.length ? topicMenu(m, back) : practice(m);
 function topicMenu(m, back) {
   page(1, btn("← Orqaga", "", back), el("h1", "", m.nom),
     item("📝 Test ishlash", m.testlar.length + " ta test" + (data.best[m.nom + " (test)"] !== undefined ? " · eng yaxshi: " + data.best[m.nom + " (test)"] + "%" : ""), () => topicTest(m)),
@@ -232,8 +242,8 @@ function home() {
   const tiles = el("div", "tiles", ...mine().map(([id, icon, nom]) => {
     const n = VARIANTS.filter(v => (v.fan || "tarix") === id).length;
     const tests = BOOKS.filter(x => (x.fan || "tarix") === id).flatMap(x => x.mavzular).reduce((t, m) => t + (m.testlar || []).length, 0);
-    const x = btn("", "tile" + (id === fan ? " on" : ""), () => { fan = id; home(); });
-    x.append(el("i", "", icon), el("b", "", nom), el("span", "", n ? n + " ta variant" : tests ? tests + " ta test" : "Tez orada"));
+    const x = btn("", "tile" + (id === fan ? " on" : ""), () => { if (tanla(id)) home(); });
+    x.append(el("i", "", icon), el("b", "", (ruxsat(id) ? "" : "🔒 ") + nom), el("span", "", n ? n + " ta variant" : tests ? tests + " ta test" : "Tez orada"));
     return x;
   }));
 
@@ -275,7 +285,7 @@ function home() {
 }
 
 let query = "";
-const fanChips = redraw => el("div", "chips", ...mine().map(([id, icon, nom]) => btn(icon + " " + nom, id === fan ? "on" : "", () => { fan = id; redraw(); })),
+const fanChips = redraw => el("div", "chips", ...mine().map(([id, icon, nom]) => btn((ruxsat(id) ? icon : "🔒") + " " + nom, id === fan ? "on" : "", () => { if (tanla(id)) redraw(); })),
   btn("+ Fan qo'shish", "", subjects));
 function subjects() {
   page(1, btn("← Orqaga", "", books), el("h1", "", "Fanlarim"), ...FANLAR.map(([id, icon, nom]) => {
@@ -283,7 +293,7 @@ function subjects() {
     return item(icon + " " + nom, on ? "✅ Tanlangan (olib tashlash)" : "Qo'shish", () => {
       const list = on ? data.set.subjects.filter(x => x !== id) : [...data.set.subjects, id];
       if (!list.length) return toast("Kamida bitta fan qolishi kerak");
-      data.set.subjects = list; if (!list.includes(fan)) fan = list[0]; save(); subjects();
+      data.set.subjects = list; if (!list.includes(fan)) fan = list.find(ruxsat) || fan; save(); subjects();
     });
   }));
 }
@@ -300,6 +310,7 @@ function books() {
   search.oninput = show;
   const vars = VARIANTS.filter(fanniki);
   const others = [el("h2", "", "Boshqa fanlar"), ...FANLAR.filter(f => f[0] !== fan).map(([id, icon, nom]) => item(icon + " " + nom, "O'tish", () => {
+    if (!ruxsat(id)) return fanYopiq(id);
     if (!data.set.subjects.includes(id)) data.set.subjects.push(id); fan = id; save(); books();
   }))];
   if (fan === "tanqidiy") {
@@ -335,6 +346,7 @@ function book(b, part = 0) {
 // ---------- Mashq (kartochka) ----------
 let s;
 function practice(topic, list) {
+  if (!ruxsat(fanOf(topic))) return fanYopiq(fanOf(topic));
   const q = list || topic.savollar;
   s = { topic, q: data.set.order === "aralash" ? shuffle(q) : [...q], i: 0, wrong: [], repeat: !!list };
   flash(false);
@@ -399,6 +411,7 @@ function mock(b) {
   exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length);
 }
 function variant(v) {
+  if (VARIANTS.includes(v) && !ruxsat(v.fan || "tarix")) return fanYopiq(v.fan || "tarix");
   const closed = (v.yopiq || []).map(([text, options, correct, img, note]) => ({ text, options: options.map(o => o.replace(/^[A-F]\)\s*/, "")), correct, img, note }));
   const open = (v.ochiq || []).map(([text, answer]) => ({ text, answer }));
   exam(v.nom, [...closed, ...open], v.daqiqa || 90);
@@ -727,7 +740,15 @@ async function gate() {
     catch (e) { await new Promise(done => setTimeout(done, 1500)); }
   }
   r = r || { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." };
-  if (r.ok) return start();
+  if (r.ok) {
+    allowed = r.fans || null;
+    if (allowed && allowed.length) {
+      allowed.forEach(f => { if (!data.set.subjects.includes(f)) data.set.subjects.push(f); });
+      if (!ruxsat(fan)) fan = allowed[0];
+      save();
+    }
+    return start();
+  }
   if (r.yopiq) return locked(r.yopiq, r.id);
   screen(el("h1", "", "Obuna bo'ling"),
     card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
@@ -735,6 +756,6 @@ async function gate() {
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js?v=4"></script>
+<script src="extra.js?v=5"></script>
 </body>
 </html>

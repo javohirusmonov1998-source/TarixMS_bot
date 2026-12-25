@@ -174,7 +174,7 @@ function percentCard(title, list, total) {
   }) : [muted("Hali ma'lumot yo'q")]));
 }
 // Admin uchun foydalanuvchilar ro'yxati: qidiruv, holat bo'yicha saralash, ochish va bloklash
-const holat = u => u.access === "blocked" ? "blok" : u.access === "open" ? "ochiq" : u.left ? "sinov" : "tugadi";
+const holat = u => u.access === "blocked" ? "blok" : u.access === "open" || u.fans ? "ochiq" : u.left ? "sinov" : "tugadi";
 const HOLAT = { sinov: "⏳ Sinovda", tugadi: "🔒 Tugagan", ochiq: "✅ Ochiq", blok: "🚫 Blok" };
 function usersPage() {
   const search = input("🔍 Ism, username, hudud yoki ID"), box = el("div");
@@ -189,8 +189,26 @@ function usersPage() {
       if (x.xato) return toast(x.xato);
       u.access = access; draw(); toast("Saqlandi ✅");
     };
-    const actions = u => isMe(u) ? [] : [
-      u.access !== "open" ? btn("✅ Bepul ochib berish", "opt", () => set(u, "open", "kirish ochilsinmi?")) : btn("↩️ Ochiqlikni bekor qilish", "opt", () => set(u, "", "ochiqlik bekor qilinsinmi?")),
+    // Har bir o'quvchiga fanlar alohida ochiladi
+    const opened = u => u.access === "open" ? FANLAR.map(f => f[0]) : String(u.fans || "").split(",").filter(Boolean);
+    const toggle = async (u, id, nom) => {
+      const has = opened(u).includes(id), list = has ? opened(u).filter(f => f !== id) : [...opened(u), id];
+      if (!confirm(fio(u) + ": " + nom + (has ? " yopilsinmi?" : " ochilsinmi?"))) return;
+      const x = await api("fans", { id: u.id, fans: list });
+      if (x.xato) return toast(x.xato);
+      u.fans = list.join(","); if (u.access === "open") u.access = "";
+      draw(); toast("Saqlandi ✅");
+    };
+    const fanRow = u => {
+      const row = el("div", "chips", ...FANLAR.map(([id, , nom]) => btn((opened(u).includes(id) ? "✅ " : "➕ ") + nom, opened(u).includes(id) ? "on" : "", () => toggle(u, id, nom))));
+      row.style.flexWrap = "wrap";
+      return row;
+    };
+    const label = u => holat(u) !== "ochiq" ? HOLAT[holat(u)] + (holat(u) === "sinov" ? " · " + u.left + " kun qoldi" : "")
+      : u.access === "open" ? "✅ Hamma fan ochiq"
+      : "✅ Ochiq: " + FANLAR.filter(f => opened(u).includes(f[0])).map(f => f[2]).join(", ") + (u.left ? " · yana " + u.left + " kun hammasi bepul" : "");
+    const actions = u => isMe(u) ? [] : [muted("Fanlarni ochish:"), fanRow(u),
+      u.access !== "open" ? btn("✅ Hamma fanni ochish", "opt", () => set(u, "open", "kirish ochilsinmi?")) : btn("↩️ Ochiqlikni bekor qilish", "opt", () => set(u, "", "ochiqlik bekor qilinsinmi?")),
       u.access !== "blocked" ? btn("🚫 Bloklash", "opt", () => set(u, "blocked", "bloklansinmi?")) : btn("🔓 Blokdan chiqarish", "opt", () => set(u, "", "blokdan chiqarilsinmi?"))];
     const draw = () => {
       const q = search.value.trim().toLowerCase();
@@ -199,7 +217,7 @@ function usersPage() {
           btn(n + " " + r.list.filter(u => !k || holat(u) === k).length, k === filter ? "on" : "", () => { filter = k; shown = 50; draw(); }))),
         muted(list.length + " kishi · oxirgi kirganlar tepada"), ...list.slice(0, shown).map((u, i) => card(
         el("b", "", i + 1 + ". " + fio(u)),
-        muted(isMe(u) ? "👑 Admin" : HOLAT[holat(u)] + (holat(u) === "sinov" ? " · " + u.left + " kun qoldi" : "")),
+        muted(isMe(u) ? "👑 Admin" : label(u)),
         u.region || u.district ? muted("📍 " + [u.region, u.district].filter(Boolean).join(", ")) : null,
         u.status ? muted("👤 " + u.status) : muted("Anketa to'ldirilmagan"),
         u.goal ? muted("🎯 " + u.goal) : null,
@@ -494,6 +512,7 @@ function textbook(t) {
   }));
 }
 function materials() {
+  if (!ruxsat("tarix")) return fanYopiq("tarix");
   page(1, back(home), el("h1", "", "📚 Materiallar"), el("h2", "", "Tarix darsliklari"),
     el("div", "grid", ...TEXTBOOKS.map(t => { const x = btn("", "book", () => textbook(t)); x.append(el("b", "", t[0] + "-sinf"), el("div", "", t[2])); return x; })),
     el("h2", "", "Umumiy materiallar"),

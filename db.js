@@ -30,7 +30,7 @@ export class Db extends DurableObject {
       `drafts(id INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER, msg INTEGER)`
     ].forEach(t => this.sql.exec("CREATE TABLE IF NOT EXISTS " + t));
     const have = this.all("PRAGMA table_info(users)").map(c => c.name);
-    ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0", "since INTEGER", "access TEXT DEFAULT ''"]
+    ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0", "since INTEGER", "access TEXT DEFAULT ''", "fans TEXT DEFAULT ''"]
       .filter(c => !have.includes(c.split(" ")[0])).forEach(c => this.sql.exec("ALTER TABLE users ADD COLUMN " + c));
   }
   all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -48,10 +48,16 @@ export class Db extends DurableObject {
   }
   // Kirish holati: "" ochiq, "blok" bloklangan, "tugadi" bepul hafta tugagan
   lock(id) {
-    const u = this.one("SELECT since,access FROM users WHERE id=?", id);
+    const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
     if (u.access === "blocked") return "blok";
-    return u.access !== "open" && Date.now() - u.since > TRIAL ? "tugadi" : "";
+    return u.access !== "open" && !u.fans && Date.now() - u.since > TRIAL ? "tugadi" : "";
   }
+  // Ochiq fanlar: null - hammasi (ochib berilgan yoki bepul hafta), aks holda faqat to'langanlari
+  fansOf(id) {
+    const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
+    return u.access === "open" || Date.now() - u.since <= TRIAL ? null : u.fans.split(",").filter(Boolean);
+  }
+  setFans(id, fans) { this.sql.exec("UPDATE users SET fans=?, access=CASE WHEN access='open' THEN '' ELSE access END WHERE id=?", fans.join(","), id); }
   setAccess(id, access) { this.sql.exec("UPDATE users SET access=? WHERE id=?", access, id); }
   profile(id) {
     const p = this.one("SELECT fam,ism,ota,remind,region,district,status,goal,plan FROM users WHERE id=?", id);
@@ -83,7 +89,7 @@ export class Db extends DurableObject {
     return { total: this.one("SELECT COUNT(*) n FROM users").n, answered: rows.length, region: by("region"), status: by("status"), goal };
   }
   userList() {
-    return this.all("SELECT id,name,username,fam,ism,region,district,status,goal,seen,since,access FROM users ORDER BY seen DESC LIMIT 3000")
+    return this.all("SELECT id,name,username,fam,ism,region,district,status,goal,seen,since,access,fans FROM users ORDER BY seen DESC LIMIT 3000")
       .map(u => ({ ...u, left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 7 }));
   }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
@@ -117,9 +123,10 @@ export class Db extends DurableObject {
     } else if (a) out.left = Math.max(0, Math.round((a.started + m.minutes * 6e4 - Date.now()) / 1000));
     return out;
   }
-  openMock(id, code) {
+  openMock(id, code, fans) {
     const m = this.one("SELECT * FROM mocks WHERE code=?", code);
     if (!m) return { xato: "Bunday kodli test topilmadi" };
+    if (fans && !fans.includes(m.fan || "tarix")) return { xato: "Bu fan sizga ochilmagan. Admin bilan bog'laning." };
     let a = this.one("SELECT * FROM attempts WHERE code=? AND uid=?", code, id);
     if (!a || !a.ts) {
       if (!m.open) return { xato: "Bu test hozircha yopiq" };
