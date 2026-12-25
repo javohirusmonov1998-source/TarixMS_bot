@@ -51,7 +51,7 @@ body.test{padding:8px 10px 90px;font-size:14px}
 .modal>button{position:fixed;left:14px;right:14px;bottom:14px;width:calc(100% - 28px)}
 .daily+.item{margin-top:12px}
 .daily.second{margin-top:6px}
-.banner{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--accent);color:#fff;padding:14px 16px;border-radius:16px;border-bottom:4px solid #f2c94c;font-size:17px}
+.banner{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#1d4ed8;color:#fff;padding:14px 16px;border-radius:16px;border-bottom:4px solid #60a5fa;font-size:17px}
 .banner span{font-size:13px;text-align:right}
 .daily{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--accent);color:#fff;padding:14px;border-radius:16px}
 .daily i{font-style:normal;font-size:28px}.daily div{flex:1}.daily span{display:block;font-weight:400;font-size:13px;opacity:.85}.daily em{font-style:normal;background:#ffffff26;border-radius:10px;padding:8px 10px}
@@ -258,9 +258,9 @@ function home() {
   const mockBtn = btn("", "daily second", mocks);
   mockBtn.append(el("i", "", "📝"), el("div", "", el("b", "", "Mock testlar"), el("span", "", "Kod bilan · sertifikat")), el("em", "", "›"));
   const essayBtn = fan === "onatili" ? btn("✍️ Esse tekshirish", "opt wide", essay) : null;
-  page(0, who, banner, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
+  page(0, who, banner, el("h2", "", "Fanni tanlang"), tiles, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
-    el("h2", "", "Fanni tanlang"), tiles, ask,
+    ask,
     fan === "tarix" ? item("📚 Materiallar", "Darsliklar, xarita, tahlil", materials) : null,
     fan === "tarix" ? item("❓ Ehtimoliy savollar", "Imtihonga tushishi mumkin", () => folder("Ehtimoliy savollar", "ehtimoliy", home)) : null,
     path,
