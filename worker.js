@@ -140,6 +140,7 @@ async function handleApi(request, env) {
     }
     case "delLink": await db.delLink(Number(b.id) || 0); return reply({ ok: true });
     case "stats": return reply(await db.stats());
+    case "users": return reply({ list: await db.userList() });
     case "mocks": return reply({ list: await db.adminMocks() });
     case "newMock": {
       const key = mockKey(b);

@@ -73,6 +73,9 @@ export class Db extends DurableObject {
     const goal = Object.entries(count).map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
     return { total: this.one("SELECT COUNT(*) n FROM users").n, answered: rows.length, region: by("region"), status: by("status"), goal };
   }
+  userList() {
+    return this.all("SELECT name,username,fam,ism,region,district,status,goal,seen FROM users ORDER BY seen DESC LIMIT 3000");
+  }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }
 

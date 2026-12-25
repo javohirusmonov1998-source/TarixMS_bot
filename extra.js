@@ -173,8 +173,32 @@ function percentCard(title, list, total) {
     return [name, line];
   }) : [muted("Hali ma'lumot yo'q")]));
 }
+// Admin uchun foydalanuvchilar ro'yxati: qidiruv bilan, har safar 50 tadan
+function usersPage() {
+  const search = input("🔍 Ism, username yoki hudud"), box = el("div");
+  search.type = "search";
+  page(2, back(statsPage), el("h1", "", "Foydalanuvchilar ro'yxati"), search, later(box, api("users"), r => {
+    const found = el("div"); let shown = 50;
+    const fio = u => ((u.fam || "") + " " + (u.ism || "")).trim() || u.name || "Ismsiz";
+    const draw = () => {
+      const q = search.value.trim().toLowerCase();
+      const list = r.list.filter(u => !q || [fio(u), u.name, u.username, u.region, u.district, u.status, u.goal].join(" ").toLowerCase().includes(q));
+      found.replaceChildren(muted(list.length + " kishi"), ...list.slice(0, shown).map((u, i) => card(
+        el("b", "", i + 1 + ". " + fio(u)),
+        u.region || u.district ? muted("📍 " + [u.region, u.district].filter(Boolean).join(", ")) : null,
+        u.status ? muted("👤 " + u.status) : muted("Anketa to'ldirilmagan"),
+        u.goal ? muted("🎯 " + u.goal) : null,
+        u.seen ? muted("🕒 " + new Date(u.seen).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "short" })) : null,
+        u.username ? btn("✈️ @" + u.username, "opt", () => openUrl("https://t.me/" + u.username)) : null)),
+        ...(list.length > shown ? [btn("Yana ko'rsatish", "main wide", () => { shown += 50; draw(); })] : []));
+    };
+    search.oninput = () => { shown = 50; draw(); };
+    draw();
+    return [found];
+  }));
+}
 function statsPage() {
-  page(2, back(adminMocks), el("h1", "", "Statistika"), later(el("div"), api("stats"), r => [card(el("b", "", "Jami: " + r.total + " kishi")),
+  page(2, back(adminMocks), el("h1", "", "Statistika"), btn("👥 Ro'yxatni ko'rish", "main wide", usersPage), later(el("div"), api("stats"), r => [card(el("b", "", "Jami: " + r.total + " kishi")),
     ...[["🎯 Maqsadi bo'yicha", r.goal], ["👤 Holati bo'yicha", r.status], ["📍 Hududlar bo'yicha", r.region]].map(([n, list]) => percentCard(n, list, r.answered || r.total))]));
 }
 function newMock() {
