@@ -410,7 +410,8 @@ const PARTS = [["📖", "Universal qo'llanma", "universal"], ["▶️", "Tushunt
   ["🏛", "Sertifikat (mavzuli)", "sertifikat"], ["🕰", "Super xronologiya", "xronologiya"], ["📘", "Muhim qo'llanmalar", "muhim"],
   ["📚", "Tarix kitoblari", "kitob"], ["📈", "Tahlil (mavzuli)", "tahlil"], ["💬", "Savol-javob", "savol"]];
 // Darslik mavzulari: faylda qism ("ozb" yoki "jahon") ko'rsatilmagan bo'lsa, O'zbekiston tarixiga kiradi
-const bookTopics = (g, qism) => BOOKS.filter(b => (b.fan || "tarix") === "tarix" && b.sinf === g && (!qism || (b.qism || "ozb") === qism)).flatMap(b => b.mavzular);
+const bookTopics = (g, qism) => BOOKS.filter(b => (b.fan || "tarix") === "tarix" && b.sinf === g).flatMap(b =>
+  b.bolimlar ? b.bolimlar[qism === "jahon" ? 1 : 0].mavzular : !qism || (b.qism || "ozb") === qism ? b.mavzular : []);
 function textbook(t) {
   const [g, qism, name, dir] = t, title = g + "-sinf · " + name, again = () => textbook(t);
   const topics = bookTopics(g, qism), tests = topics.filter(m => (m.testlar || []).length || m.savollar.length);
