@@ -94,6 +94,7 @@ body:not(.calm) #app{animation:in .2s ease}@keyframes in{from{opacity:.3}to{opac
 <body>
 <div id="app"></div>
 <script src="savollar.js"></script>
+<script src="tarix6.js"></script>
 <script src="variant1.js"></script>
 <script src="huquq.js"></script>
 <script src="sozlama.js"></script>
@@ -106,7 +107,7 @@ const NOM = typeof ILOVA_NOMI === "string" ? ILOVA_NOMI : "Tarix testlari";
 document.title = NOM;
 // Kitoblar: savollar.js da KITOBLAR bo'lmasa, MAVZULAR 6-sinf kitobi bo'ladi
 const BOOKS = typeof KITOBLAR !== "undefined" ? KITOBLAR
-  : [{ sinf: 6, nom: "Tarix", mavzular: typeof MAVZULAR !== "undefined" ? MAVZULAR : [] }].concat(window.HUQUQ || []);
+  : [{ sinf: 6, nom: "Tarix", mavzular: window.TARIX6 || (typeof MAVZULAR !== "undefined" ? MAVZULAR : []) }].concat(window.HUQUQ || []);
 const VARIANTS = (typeof VARIANTLAR !== "undefined" ? VARIANTLAR : []).concat(window.VARIANT1 || []);
 const TOPICS = BOOKS.flatMap(b => b.mavzular);
 
