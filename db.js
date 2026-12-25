@@ -1,7 +1,7 @@
 // Ma'lumotlar ombori (Cloudflare Durable Object + SQLite) va xabar navbati
 import { DurableObject } from "cloudflare:workers";
 
-const DAY = 864e5, TRIAL = 7 * DAY;
+const DAY = 864e5, TRIAL = 3 * DAY;
 // Toshkent vaqti (UTC+5)
 const local = (t = Date.now()) => new Date(t + 5 * 36e5);
 export const daraja = ball => ball >= 70 ? "A+" : ball >= 65 ? "A" : ball >= 60 ? "B+" : ball >= 55 ? "B" : ball >= 50 ? "C+" : ball >= 46 ? "C" : "";
@@ -43,16 +43,16 @@ export class Db extends DurableObject {
     if (!old) this.sql.exec("INSERT INTO users(id,name,username,ref,seen) VALUES(?,?,?,?,?)", u.id, name, u.username || "", ref && ref !== u.id ? ref : null, Date.now());
     else this.sql.exec("UPDATE users SET name=?, username=?, seen=? WHERE id=?", name, u.username || "", Date.now(), u.id);
     if (started) this.sql.exec("UPDATE users SET started=1 WHERE id=?", u.id);
-    // Bepul hafta birinchi kirishdan boshlanadi (eski foydalanuvchilarda ham keyingi kirishidan)
+    // Bepul 3 kun birinchi kirishdan boshlanadi (eski foydalanuvchilarda ham keyingi kirishidan)
     this.sql.exec("UPDATE users SET since=? WHERE id=? AND since IS NULL", Date.now(), u.id);
   }
-  // Kirish holati: "" ochiq, "blok" bloklangan, "tugadi" bepul hafta tugagan
+  // Kirish holati: "" ochiq, "blok" bloklangan, "tugadi" bepul 3 kun tugagan
   lock(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
     if (u.access === "blocked") return "blok";
     return u.access !== "open" && !u.fans && Date.now() - u.since > TRIAL ? "tugadi" : "";
   }
-  // Ochiq fanlar: null - hammasi (ochib berilgan yoki bepul hafta), aks holda faqat to'langanlari
+  // Ochiq fanlar: null - hammasi (ochib berilgan yoki bepul 3 kun), aks holda faqat to'langanlari
   fansOf(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
     return u.access === "open" || Date.now() - u.since <= TRIAL ? null : u.fans.split(",").filter(Boolean);
@@ -90,7 +90,7 @@ export class Db extends DurableObject {
   }
   userList() {
     return this.all("SELECT id,name,username,fam,ism,region,district,status,goal,seen,since,access,fans FROM users ORDER BY seen DESC LIMIT 3000")
-      .map(u => ({ ...u, left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 7 }));
+      .map(u => ({ ...u, left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 3 }));
   }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }
