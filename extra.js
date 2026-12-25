@@ -397,7 +397,7 @@ function planPage() {
 }
 
 // ---------- Bo'limlar yo'li (sovg'alar bilan) va sinflar xaritasi ----------
-const fanTopics = () => shelf().flatMap(b => b.mavzular);
+const fanTopics = () => (fan === "tanqidiy" ? BOOKS.filter(fanniki) : shelf()).flatMap(b => b.mavzular);
 const node = (m, i, next, again) => btn(bestOf(m) >= 80 ? "✓" : String(i + 1), "node" + (bestOf(m) >= 80 ? " done" : m === next ? " next" : ""), () => openTopic(m, again));
 function road() {
   const topics = fanTopics(), next = nextTopic(), out = [];

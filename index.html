@@ -98,6 +98,7 @@ body:not(.calm) #app{animation:in .2s ease}@keyframes in{from{opacity:.3}to{opac
 <script src="tarix7_11.js?v=2"></script>
 <script src="variant1.js"></script>
 <script src="huquq.js"></script>
+<script src="tanqidiy.js?v=1"></script>
 <script src="sozlama.js"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -111,7 +112,7 @@ const BOOKS = typeof KITOBLAR !== "undefined" ? KITOBLAR
   : [{ sinf: 6, nom: "Tarix", mavzular: window.TARIX6 || (typeof MAVZULAR !== "undefined" ? MAVZULAR : []) }]
     // 7–11-sinf: har birida ikki bo'lim (O'zbekiston va Jahon tarixi)
     .concat(Object.entries(window.TARIX || {}).map(([g, bolimlar]) => ({ sinf: +g, nom: "Tarix", bolimlar, mavzular: bolimlar.flatMap(x => x.mavzular) })))
-    .concat(window.HUQUQ || []);
+    .concat(window.HUQUQ || [], window.TANQIDIY || []);
 const VARIANTS = (typeof VARIANTLAR !== "undefined" ? VARIANTLAR : []).concat(window.VARIANT1 || []);
 const TOPICS = BOOKS.flatMap(b => b.mavzular);
 
@@ -208,7 +209,7 @@ const openTopic = (m, back) => m.testlar && m.testlar.length ? topicMenu(m, back
 function topicMenu(m, back) {
   page(1, btn("← Orqaga", "", back), el("h1", "", m.nom),
     item("📝 Test ishlash", m.testlar.length + " ta test" + (data.best[m.nom + " (test)"] !== undefined ? " · eng yaxshi: " + data.best[m.nom + " (test)"] + "%" : ""), () => topicTest(m)),
-    m.savollar.length ? item("📖 Savol-javob", m.savollar.length + " ta savol", () => practice(m)) : item("📖 Savol-javob", "Tayyorlanmoqda"));
+    m.savollar.length ? item("📖 Savol-javob", m.savollar.length + " ta savol", () => practice(m)) : fan === "tanqidiy" ? null : item("📖 Savol-javob", "Tayyorlanmoqda"));
 }
 const daysLeft = () => data.set.exam ? Math.ceil((new Date(data.set.exam + "T00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5) : null;
 
@@ -238,7 +239,7 @@ function home() {
   // Fan yo'li: joriy mavzu atrofidagi 5 ta bekat
   const at = Math.max(0, topics.indexOf(next)), from = Math.max(0, Math.min(at - 2, topics.length - 5));
   const known = topics.flatMap(m => m.savollar).filter(q => data.mastered[q[0]]).length;
-  const path = card(el("b", "", "🗺 " + fanNom() + " yo'lingiz"), muted(known + " ta savol o'zlashtirildi"),
+  const path = card(el("b", "", "🗺 " + fanNom() + " yo'lingiz"), muted(fan === "tanqidiy" ? topics.filter(m => bestOf(m) >= 80).length + "/" + topics.length + " ta mavzu o'zlashtirildi" : known + " ta savol o'zlashtirildi"),
     el("div", "path", ...topics.slice(from, from + 5).map((m, i) =>
       btn(bestOf(m) >= 80 ? "✓" : String(from + i + 1), "node" + (bestOf(m) >= 80 ? " done" : m === next ? " next" : ""), () => openTopic(m, home)))),
     el("div", "three", ...[[t.xp, "bugungi XP"], [data.set.goal, "kunlik reja"], [streakNow(), "kun seriya"]]
@@ -264,8 +265,8 @@ function home() {
     fan === "tarix" ? item("📚 Materiallar", "Darsliklar, xarita, tahlil", materials) : null,
     fan === "tarix" ? item("❓ Ehtimoliy savollar", "Imtihonga tushishi mumkin", () => folder("Ehtimoliy savollar", "ehtimoliy", home)) : null,
     path,
-    fan !== "tanqidiy" ? el("div", "tiles", ...[["🗺", "Sinflar xaritasi", classMap], ["🛣", "Bo'limlar yo'li", road], ["📅", "Rejam", planPage], ["📊", "Natijalarim", () => { tab = "Natijalar"; profile(); }]]
-      .map(([i, n, f]) => { const x = btn("", "tile", f); x.append(el("i", "", i), el("b", "", n)); return x; })) : null,
+    el("div", "tiles", ...[fan !== "tanqidiy" && ["🗺", "Sinflar xaritasi", classMap], ["🛣", "Bo'limlar yo'li", road], ["📅", "Rejam", planPage], ["📊", "Natijalarim", () => { tab = "Natijalar"; profile(); }]].filter(Boolean)
+      .map(([i, n, f]) => { const x = btn("", "tile", f); x.append(el("i", "", i), el("b", "", n)); return x; })),
     el("h2", "", "Siz uchun bugun · " + tasks.filter(x => x[0]).length + "/" + tasks.length),
     ...tasks.map(([done, title, sub, fn]) => item((done ? "✅ " : "⬜️ ") + title, sub, fn)),
     tasks.length ? null : card(muted("Bu fan bo'yicha testlar tayyorlanmoqda.")), footer());
@@ -290,7 +291,7 @@ function books() {
   const show = () => {
     query = search.value; const q = clean(query);
     const hits = !q ? [] : [...VARIANTS.filter(v => fanniki(v) && clean(v.nom).includes(q)).map(v => item(v.nom, "Variant", () => variant(v))),
-      ...BOOKS.filter(fanniki).flatMap(b => b.mavzular.filter(m => clean(m.nom).includes(q)).map(m => item(m.nom, b.sinf + "-sinf", () => openTopic(m, books))))];
+      ...BOOKS.filter(fanniki).flatMap(b => b.mavzular.filter(m => clean(m.nom).includes(q)).map(m => item(m.nom, b.sinf ? b.sinf + "-sinf" : size(m), () => openTopic(m, books))))];
     found.replaceChildren(...(q && !hits.length ? [card(muted("Hech narsa topilmadi."))] : hits));
     body.style.display = q ? "none" : "";
   };
@@ -299,7 +300,11 @@ function books() {
   const others = [el("h2", "", "Boshqa fanlar"), ...FANLAR.filter(f => f[0] !== fan).map(([id, icon, nom]) => item(icon + " " + nom, "O'tish", () => {
     if (!data.set.subjects.includes(id)) data.set.subjects.push(id); fan = id; save(); books();
   }))];
-  if (fan === "tanqidiy") return page(1, el("h1", "", "Fan"), fanChips(books), empty(), ...others);
+  if (fan === "tanqidiy") {
+    body.append(...BOOKS.filter(fanniki).flatMap(b => topicList(b, books)), ...others);
+    page(1, el("h1", "", "Fan"), fanChips(books), search, found, body);
+    return show();
+  }
   const view = (b, cls) => {
     const n = tCount(b) || qCount(b), x = btn("", cls, () => n ? book(b) : toast(b.sinf + "-sinf testlari tayyorlanmoqda"));
     const soni = n + (tCount(b) ? " ta test" : " ta savol");
@@ -428,7 +433,7 @@ function feedback(q, g) {
   const good = right(q, g);
   return card(el("b", good ? "ok" : "bad", good ? "✅ To'g'ri!" : "❌ Noto'g'ri"),
     good ? null : el("div", "ok", "To'g'ri javob: " + (q.options ? q.options[q.correct] : q.answer.split("|")[0])),
-    q.note && data.set.note === "ha" ? muted("💡 " + q.note) : null);
+    q.note && data.set.note === "ha" ? el("div", "muted note", "💡 " + q.note) : null);
 }
 function ask() {
   const q = s.list[s.i], clock = el("b", "");
@@ -489,7 +494,7 @@ function analysis(ok, pct, wrongOnly) {
     return card(el("div", "q", (i + 1) + ". " + q.text), picture(q.img),
       el("div", good ? "ok" : "bad", (good ? "✅ " : "❌ ") + "Sizning javobingiz: ", q.options && mine ? letter(s.given[i]) : null, mine || "javob yo'q"),
       good ? null : el("div", "ok", "✅ To'g'ri javob: ", q.options ? letter(q.correct) : null, q.options ? q.options[q.correct] : q.answer.split("|")[0]),
-      q.note && data.set.note === "ha" ? muted("💡 " + q.note) : null);
+      q.note && data.set.note === "ha" ? el("div", "muted note", "💡 " + q.note) : null);
   });
   screen(el("h1", "", "Imtihon natijasi"), card(el("h1", "", pct + "%"), ok + " / " + s.list.length + " to'g'ri"),
     s.list.length >= 30 && ["tarix", "huquq", "onatili"].includes(s.fan) ? certButton(s.name, fanName(s.fan), Math.round(ok / s.list.length * 750) / 10) : null,
@@ -499,10 +504,15 @@ function analysis(ok, pct, wrongOnly) {
     ...(wrongOnly && !bad ? [card("Xato yo'q. Barakalla! 🎉")] : cards));
   bottom(btn("Bosh sahifa", "main", home));
 }
-// Tanqidiy fikrlashda sinflarga bo'linmaydi, mavzular keyin qo'shiladi
-const empty = () => card(el("b", "", "Tanqidiy fikrlash"), muted("Mavzular keyinroq qo'shiladi."));
+// Tanqidiy fikrlash sinflarga bo'linmaydi: aralash mock va bob testlari
+function tanqidiyExams() {
+  const all = BOOKS.filter(fanniki).flatMap(b => b.mavzular), tests = all.filter(m => !/^\d+-mavzu/.test(m.nom));
+  page(2, el("h1", "", "Imtihon"), fanChips(exams),
+    item("🎲 Aralash mock", "30 ta tasodifiy savol · 30 daqiqa", () => variant({ nom: "Tanqidiy fikrlash (aralash mock)", daqiqa: 30, yopiq: shuffle(all.flatMap(m => m.testlar)).slice(0, 30) })),
+    el("h2", "", "Bob va yakuniy testlar"), ...tests.map(m => item(m.nom, size(m) + (bestOf(m) ? " · eng yaxshi: " + bestOf(m) + "%" : ""), () => topicTest(m))));
+}
 function exams() {
-  if (fan === "tanqidiy") return page(2, el("h1", "", "Imtihon"), fanChips(exams), empty());
+  if (fan === "tanqidiy") return tanqidiyExams();
   const vars = VARIANTS.filter(fanniki), left = daysLeft();
   const info = v => (v.yopiq || []).length + " yopiq · " + (v.ochiq || []).length + " ochiq · " + (v.daqiqa || 90) + " daqiqa";
   const first = vars.find(v => !data.results.some(r => r.nom === v.nom));
@@ -713,6 +723,6 @@ async function gate() {
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js"></script>
+<script src="extra.js?v=2"></script>
 </body>
 </html>
