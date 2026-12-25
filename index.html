@@ -94,8 +94,8 @@ body:not(.calm) #app{animation:in .2s ease}@keyframes in{from{opacity:.3}to{opac
 <body>
 <div id="app"></div>
 <script src="savollar.js"></script>
-<script src="tarix6.js"></script>
-<script src="tarix7_11.js"></script>
+<script src="tarix6.js?v=2"></script>
+<script src="tarix7_11.js?v=2"></script>
 <script src="variant1.js"></script>
 <script src="huquq.js"></script>
 <script src="sozlama.js"></script>
@@ -301,9 +301,10 @@ function books() {
   }))];
   if (fan === "tanqidiy") return page(1, el("h1", "", "Fan"), fanChips(books), empty(), ...others);
   const view = (b, cls) => {
-    const n = qCount(b) + tCount(b), x = btn("", cls, () => n ? book(b) : toast(b.sinf + "-sinf testlari tayyorlanmoqda"));
-    if (cls === "book") x.append(el("b", "", b.sinf + "-sinf"), el("div", "", b.nom), muted(n ? n + " ta savol" : "Tez orada"));
-    else x.append(b.sinf + "-sinf · " + b.nom, el("span", "", n ? n + " ta savol" : "Tayyorlanmoqda"));
+    const n = tCount(b) || qCount(b), x = btn("", cls, () => n ? book(b) : toast(b.sinf + "-sinf testlari tayyorlanmoqda"));
+    const soni = n + (tCount(b) ? " ta test" : " ta savol");
+    if (cls === "book") x.append(el("b", "", b.sinf + "-sinf"), el("div", "", b.nom), muted(n ? soni : "Tez orada"));
+    else x.append(b.sinf + "-sinf · " + b.nom, el("span", "", n ? soni : "Tayyorlanmoqda"));
     return x;
   };
   body.append(item("📖 Darslik savol-javob", "Bilardim · Bilmasdim", qa), el("h2", "", "Imtihon variantlari"), item("🎓 Milliy sertifikat testlari", "Mock, qo'llanma, darslik bo'yicha", certificate),
@@ -314,7 +315,9 @@ function books() {
 }
 const topicItem = (m, back) => item(m.nom, size(m) + (bestOf(m) ? " · eng yaxshi: " + bestOf(m) + "%" : ""), () => openTopic(m, typeof back === "function" ? back : books));
 // Bo'limli kitobda mavzular sarlavha ostida ro'yxat bo'lib chiqadi
-const topicList = (b, back) => b.bolimlar ? b.bolimlar.flatMap(x => [el("h2", "", x.nom), ...x.mavzular.map(m => topicItem(m, back))]) : b.mavzular.map(m => topicItem(m, back));
+const topicList = (b, back, make = m => topicItem(m, back)) => b.bolimlar ? b.bolimlar.flatMap(x => [el("h2", "", x.nom), ...x.mavzular.map(make)]) : b.mavzular.map(make);
+// Savol-javob ro'yxati: bosilganda darhol Bilardim · Bilmasdim kartochkalari ochiladi
+const cardItem = m => item(m.nom, m.savollar.length ? m.savollar.length + " ta savol-javob" : "Tayyorlanmoqda", () => m.savollar.length ? practice(m) : toast("Savollar tayyorlanmoqda"));
 function book(b, part = 0) {
   const tabs = data.set.parts !== "ro'yxat" && !b.bolimlar, m = b.mavzular[part];
   page(1, btn("← Orqaga", "", books), el("h1", "", b.sinf + "-sinf · " + b.nom),
@@ -562,8 +565,12 @@ const link_ = url => tg && tg.openLink ? tg.openLink(url) : window.open(url);
 // ---------- Darslik savol-javob (Bilardim / Bilmasdim) ----------
 function qa() {
   page(1, btn("← Orqaga", "", home), el("h1", "", "Darslik savol-javob"), muted(fanNom()),
-    ...shelf().map(b => qCount(b) + tCount(b) ? item("📗 " + b.sinf + "-sinf · " + b.nom, qCount(b) + tCount(b) + " ta savol", () => book(b))
+    ...shelf().map(b => qCount(b) ? item("📗 " + b.sinf + "-sinf · " + b.nom, qCount(b) + " ta savol-javob", () => qaBook(b))
       : item("📗 " + b.sinf + "-sinf · " + b.nom, "Savollar tayyorlanmoqda", () => toast("Savollar tayyorlanmoqda"))));
+}
+
+function qaBook(b) {
+  page(1, btn("← Orqaga", "", qa), el("h1", "", b.sinf + "-sinf · " + b.nom), muted("Bilardim · Bilmasdim"), ...topicList(b, null, cardItem));
 }
 
 // ---------- Premium (to'lov hali yoqilmagan) ----------

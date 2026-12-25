@@ -420,10 +420,12 @@ function textbook(t) {
     const x = btn("", "tile", () => {
       if (part === "testlar") return page(1, back(again), el("h1", "", label), muted(title), ...tests.map(m => topicItem(m, () => textbook(t))),
         linkList(key), pdfList(key), isAdmin() ? btn("➕ PDF joylash", "main", () => link_(REPO + "/upload/main/pdf/" + key)) : null);
+      if (part === "savol") return page(1, back(again), el("h1", "", label), muted(title + " · Bilardim · Bilmasdim"), ...topics.filter(m => m.savollar.length).map(cardItem),
+        linkList(key), pdfList(key), isAdmin() ? btn("➕ PDF joylash", "main", () => link_(REPO + "/upload/main/pdf/" + key)) : null);
       folder(label, key, again);
     });
     x.append(el("i", "", icon), el("b", "", label), state);
-    return { x, state, key, fixed: part === "testlar" ? tests.length : 0 };
+    return { x, state, key, fixed: part === "testlar" ? tests.length : part === "savol" ? topics.filter(m => m.savollar.length).length : 0 };
   });
   page(1, back(materials), el("h1", "", title), el("div", "tiles three-col", ...tiles.map(z => z.x)));
   // Har bo'limda nechta material borligi
