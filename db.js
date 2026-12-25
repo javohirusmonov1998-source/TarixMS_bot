@@ -67,7 +67,11 @@ export class Db extends DurableObject {
   }
   stats() {
     const by = col => this.all(`SELECT ${col} k, COUNT(*) n FROM users WHERE ${col}<>'' GROUP BY ${col} ORDER BY n DESC`);
-    return { total: this.one("SELECT COUNT(*) n FROM users").n, region: by("region"), status: by("status"), goal: by("goal") };
+    // Maqsad bir nechta bo'lishi mumkin ("A, B") — har biri alohida sanaladi
+    const rows = this.all("SELECT goal FROM users WHERE goal<>''"), count = {};
+    rows.forEach(r => r.goal.split(", ").forEach(g => count[g] = (count[g] || 0) + 1));
+    const goal = Object.entries(count).map(([k, n]) => ({ k, n })).sort((a, b) => b.n - a.n);
+    return { total: this.one("SELECT COUNT(*) n FROM users").n, answered: rows.length, region: by("region"), status: by("status"), goal };
   }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }

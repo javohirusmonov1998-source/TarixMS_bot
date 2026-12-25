@@ -164,9 +164,18 @@ function adminMocks() {
         btn("O'chirish", "", async () => { if (confirm(m.title + " va uning natijalari o'chirilsinmi?")) { await api("delete", { code: m.code }); adminMocks(); } }))))
       : [card(muted("Hali test yo'q."))]));
 }
+const STAT_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#7c3aed", "#dc2626", "#0891b2"];
+function percentCard(title, list, total) {
+  return card(el("b", "", title), ...(list.length ? list.flatMap((x, i) => {
+    const pct = Math.round(x.n / total * 100), line = bar(pct), name = el("div", "row", el("span", "", x.k), el("b", "", pct + "% · " + x.n));
+    line.firstChild.style.background = STAT_COLORS[i % STAT_COLORS.length];
+    name.style.justifyContent = "space-between"; name.style.marginTop = "10px"; line.style.margin = "4px 0 0"; line.style.height = "12px";
+    return [name, line];
+  }) : [muted("Hali ma'lumot yo'q")]));
+}
 function statsPage() {
   page(2, back(adminMocks), el("h1", "", "Statistika"), later(el("div"), api("stats"), r => [card(el("b", "", "Jami: " + r.total + " kishi")),
-    ...[["Hududlar", r.region], ["Holati", r.status], ["Maqsadi", r.goal]].map(([n, list]) => card(el("b", "", n), ...(list.length ? list.map(x => muted(x.k + " — " + x.n)) : [muted("Hali ma'lumot yo'q")])))]));
+    ...[["🎯 Maqsadi bo'yicha", r.goal], ["👤 Holati bo'yicha", r.status], ["📍 Hududlar bo'yicha", r.region]].map(([n, list]) => percentCard(n, list, r.answered || r.total))]));
 }
 function newMock() {
   const title = input("Test nomi (masalan: 2-mock)"), code = input("Kod (masalan: 1224)"), minutes = input("Vaqt, daqiqa", "150");
@@ -289,7 +298,7 @@ function rating() {
 // ---------- Ro'yxatdan o'tish (4 qadam) ----------
 const REGIONS = ["Andijon", "Buxoro", "Farg'ona", "Jizzax", "Xorazm", "Namangan", "Navoiy", "Qashqadaryo", "Qoraqalpog'iston", "Samarqand", "Sirdaryo", "Surxondaryo", "Toshkent viloyati", "Toshkent shahri"];
 const STATUSES = ["O'quvchi", "Abituriyent", "Talaba", "O'qituvchi"];
-const GOALS = ["Milliy sertifikat", "Attestatsiya", "OTMga kirish", "Olimpiada"];
+const GOALS = ["Milliy sertifikat", "Attestatsiya", "Vazir jamg'armasi", "Olimpiada", "OTMga kirish"];
 async function start() {
   screen(card("Yuklanmoqda..."));
   const r = await Promise.race([loadMe(), new Promise(done => setTimeout(done, 6000, { xato: "kutildi" }))]);
@@ -317,7 +326,16 @@ function onboarding() {
       const district = input("Tuman yoki shahar", p.district); district.oninput = () => p.district = district.value;
       body = [el("h2", "", "Qaysi hududdansiz?"), district, choose("region", REGIONS, next)];
     } else if (n === 3) body = [el("h2", "", "Siz kimsiz?"), choose("status", STATUSES, next)];
-    else body = [el("h2", "", "Maqsadingiz nima?"), choose("goal", GOALS, finish)];
+    else {
+      // Bir nechta maqsad tanlash mumkin
+      const picked = new Set(p.goal ? p.goal.split(", ") : []);
+      body = [el("h2", "", "Maqsadingiz nima?"), muted("Bir nechtasini tanlash mumkin."),
+        el("div", "tiles", ...GOALS.map(v => btn(v, "tile" + (picked.has(v) ? " on" : ""), e => {
+          picked.has(v) ? picked.delete(v) : picked.add(v); e.currentTarget.classList.toggle("on");
+          p.goal = GOALS.filter(g => picked.has(g)).join(", ");
+        }))),
+        btn("Saqlash", "main wide", () => p.goal ? finish() : toast("Kamida bitta maqsad tanlang"))];
+    }
     screen(muted(n + " / 4"), bar(n / 4 * 100), ...body,
       muted("Ma'lumotlar statistika va sertifikat uchun ishlatiladi, ustoz ko'radi."),
       n > 1 ? back(() => step(n - 1)) : null, btn("Keyinroq", "", home));

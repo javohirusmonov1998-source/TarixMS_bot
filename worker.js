@@ -86,7 +86,7 @@ async function handleApi(request, env) {
     case "profile": return reply({ ...(await db.profile(u.id)), id: u.id, admin, ai: !!env.AI_KEY });
     case "save": await db.saveProfile(u.id, str(b.fam, 40), str(b.ism, 40), str(b.ota, 40)); return reply({ ok: true });
     case "onboard": {
-      const p = { fam: str(b.fam, 40), ism: str(b.ism, 40), region: str(b.region, 30), district: str(b.district, 40), status: str(b.status, 20), goal: str(b.goal, 30) };
+      const p = { fam: str(b.fam, 40), ism: str(b.ism, 40), region: str(b.region, 30), district: str(b.district, 40), status: str(b.status, 20), goal: str(b.goal, 120) };
       if (!p.ism || !p.region || !p.status || !p.goal) return reply({ xato: "Barcha savollarga javob bering" });
       await db.onboard(u.id, p); return reply({ ok: true });
     }
