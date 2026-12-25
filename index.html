@@ -95,6 +95,7 @@ body:not(.calm) #app{animation:in .2s ease}@keyframes in{from{opacity:.3}to{opac
 <div id="app"></div>
 <script src="savollar.js"></script>
 <script src="tarix6.js"></script>
+<script src="tarix7_11.js"></script>
 <script src="variant1.js"></script>
 <script src="huquq.js"></script>
 <script src="sozlama.js"></script>
@@ -107,7 +108,10 @@ const NOM = typeof ILOVA_NOMI === "string" ? ILOVA_NOMI : "Tarix testlari";
 document.title = NOM;
 // Kitoblar: savollar.js da KITOBLAR bo'lmasa, MAVZULAR 6-sinf kitobi bo'ladi
 const BOOKS = typeof KITOBLAR !== "undefined" ? KITOBLAR
-  : [{ sinf: 6, nom: "Tarix", mavzular: window.TARIX6 || (typeof MAVZULAR !== "undefined" ? MAVZULAR : []) }].concat(window.HUQUQ || []);
+  : [{ sinf: 6, nom: "Tarix", mavzular: window.TARIX6 || (typeof MAVZULAR !== "undefined" ? MAVZULAR : []) }]
+    // 7–11-sinf: har birida ikki bo'lim (O'zbekiston va Jahon tarixi)
+    .concat(Object.entries(window.TARIX || {}).map(([g, bolimlar]) => ({ sinf: +g, nom: "Tarix", bolimlar, mavzular: bolimlar.flatMap(x => x.mavzular) })))
+    .concat(window.HUQUQ || []);
 const VARIANTS = (typeof VARIANTLAR !== "undefined" ? VARIANTLAR : []).concat(window.VARIANT1 || []);
 const TOPICS = BOOKS.flatMap(b => b.mavzular);
 
@@ -309,11 +313,13 @@ function books() {
   show();
 }
 const topicItem = (m, back) => item(m.nom, size(m) + (bestOf(m) ? " · eng yaxshi: " + bestOf(m) + "%" : ""), () => openTopic(m, typeof back === "function" ? back : books));
+// Bo'limli kitobda mavzular sarlavha ostida ro'yxat bo'lib chiqadi
+const topicList = (b, back) => b.bolimlar ? b.bolimlar.flatMap(x => [el("h2", "", x.nom), ...x.mavzular.map(m => topicItem(m, back))]) : b.mavzular.map(m => topicItem(m, back));
 function book(b, part = 0) {
-  const tabs = data.set.parts !== "ro'yxat", m = b.mavzular[part];
+  const tabs = data.set.parts !== "ro'yxat" && !b.bolimlar, m = b.mavzular[part];
   page(1, btn("← Orqaga", "", books), el("h1", "", b.sinf + "-sinf · " + b.nom),
     ...(tabs ? [el("div", "chips", ...b.mavzular.map((x, i) => btn((i + 1) + "-mavzu", i === part ? "on" : "", () => book(b, i)))), topicItem(m, () => book(b, part))]
-      : b.mavzular.map(x => topicItem(x, () => book(b)))));
+      : topicList(b, () => book(b))));
 }
 
 // ---------- Mashq (kartochka) ----------
@@ -545,7 +551,7 @@ function section(name, dir, grade, kind) {
   const tests = [];
   if (kind === "umumiy-mock") VARIANTS.filter(fanniki).forEach(v => tests.push(item(v.nom, (v.yopiq || []).length + (v.ochiq || []).length + " savol · " + (v.daqiqa || 90) + " daqiqa", () => variant(v))));
   if (kind === "mavzu-mock") shelf().filter(b => (qCount(b) >= 4 || tCount(b))).forEach(b => tests.push(item(b.sinf + "-sinf mock", "30 tagacha savol", () => mock(b))));
-  if (grade) shelf().find(b => b.sinf === grade).mavzular.forEach(m => tests.push(topicItem(m, () => section(name, dir, grade, kind))));
+  if (grade) tests.push(...topicList(shelf().find(b => b.sinf === grade), () => section(name, dir, grade, kind)));
   page(1, btn("← Orqaga", "", certificate), el("h1", "", name),
     tests.length ? el("h2", "", "Testlar") : null, ...tests,
     el("h2", "", "PDF materiallar"), pdfList(dir),
