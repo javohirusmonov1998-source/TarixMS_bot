@@ -214,6 +214,8 @@ export default {
         request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.KALIT) return new Response("OK");
 
     const update = await request.json();
+    const blocked = async from => !isAdmin(env, from) && (await store(env).lock(from.id)) === "blok";
+    const stop = chat => api("sendMessage", { chat_id: chat, text: "🚫 Sizga botdan foydalanish yopilgan. Savol bo'lsa: @" + (env.ADMIN || "Usmonov_Javohirbek") });
     const welcome = (chat, name) => api("sendMessage", {
       chat_id: chat,
       text: `Assalomu alaykum, ${name}!\nTestlar va imtihonga tayyorgarlik bir joyda.\nBoshlash uchun tugmani bosing.`,
@@ -224,7 +226,7 @@ export default {
     if (cb && cb.data === "tekshir") {
       const ok = await obuna(cb.from.id);
       await api("answerCallbackQuery", { callback_query_id: cb.id, show_alert: !ok, text: ok ? "Rahmat!" : "Siz hali kanalga obuna bo'lmagansiz." });
-      if (ok) await welcome(cb.from.id, cb.from.first_name);
+      if (ok) await (await blocked(cb.from) ? stop(cb.from.id) : welcome(cb.from.id, cb.from.first_name));
       return new Response("OK");
     }
 
@@ -242,6 +244,7 @@ export default {
     if (msg && msg.chat.type === "private") {
       const ref = /^\/start ref_(\d+)/.exec(msg.text || "");
       await store(env).seen(msg.from, { started: true, ref: ref ? Number(ref[1]) : null });
+      if (await blocked(msg.from)) { await stop(msg.chat.id); return new Response("OK"); }
       if (isAdmin(env, msg.from) && !(msg.text || "").startsWith("/")) {
         const id = await store(env).draft(msg.chat.id, msg.message_id);
         await api("sendMessage", { chat_id: msg.chat.id, reply_to_message_id: msg.message_id, text: "Shu post barcha foydalanuvchilarga yuborilsinmi?",

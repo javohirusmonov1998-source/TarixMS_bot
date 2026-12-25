@@ -179,7 +179,7 @@ const HOLAT = { sinov: "⏳ Sinovda", tugadi: "🔒 Tugagan", ochiq: "✅ Ochiq"
 function usersPage() {
   const search = input("🔍 Ism, username, hudud yoki ID"), box = el("div");
   search.type = "search";
-  page(2, back(statsPage), el("h1", "", "Foydalanuvchilar ro'yxati"), search, later(box, api("users"), r => {
+  page(0, back(home), el("h1", "", "Foydalanuvchilar ro'yxati"), search, later(box, api("users"), r => {
     const found = el("div"); let shown = 50, filter = "";
     const fio = u => ((u.fam || "") + " " + (u.ism || "")).trim() || u.name || "Ismsiz";
     const isMe = u => String(u.username || "").toLowerCase() === ADMIN.toLowerCase();
