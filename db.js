@@ -52,10 +52,12 @@ export class Db extends DurableObject {
     if (u.access === "blocked") return "blok";
     return u.access !== "open" && !u.fans && Date.now() - u.since > TRIAL ? "tugadi" : "";
   }
-  // Ochiq fanlar: null - hammasi (ochib berilgan yoki bepul 3 kun), aks holda faqat to'langanlari
+  // Ochiq fanlar: null - hammasi. Admin fan tanlagan bo'lsa, bepul muddatda ham faqat o'shalar
   fansOf(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
-    return u.access === "open" || Date.now() - u.since <= TRIAL ? null : u.fans.split(",").filter(Boolean);
+    if (u.access === "open") return null;
+    if (u.fans) return u.fans.split(",");
+    return Date.now() - u.since <= TRIAL ? null : [];
   }
   setFans(id, fans) { this.sql.exec("UPDATE users SET fans=?, access=CASE WHEN access='open' THEN '' ELSE access END WHERE id=?", fans.join(","), id); }
   setAccess(id, access) { this.sql.exec("UPDATE users SET access=? WHERE id=?", access, id); }

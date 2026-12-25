@@ -206,7 +206,7 @@ function usersPage() {
     };
     const label = u => holat(u) !== "ochiq" ? HOLAT[holat(u)] + (holat(u) === "sinov" ? " · " + u.left + " kun qoldi" : "")
       : u.access === "open" ? "✅ Hamma fan ochiq"
-      : "✅ Ochiq: " + FANLAR.filter(f => opened(u).includes(f[0])).map(f => f[2]).join(", ") + (u.left ? " · yana " + u.left + " kun hammasi bepul" : "");
+      : "✅ Ochiq: " + FANLAR.filter(f => opened(u).includes(f[0])).map(f => f[2]).join(", ");
     const actions = u => isMe(u) ? [] : [muted("Fanlarni ochish:"), fanRow(u),
       u.access !== "open" ? btn("✅ Hamma fanni ochish", "opt", () => set(u, "open", "kirish ochilsinmi?")) : btn("↩️ Ochiqlikni bekor qilish", "opt", () => set(u, "", "ochiqlik bekor qilinsinmi?")),
       u.access !== "blocked" ? btn("🚫 Bloklash", "opt", () => set(u, "blocked", "bloklansinmi?")) : btn("🔓 Blokdan chiqarish", "opt", () => set(u, "", "blokdan chiqarilsinmi?"))];
