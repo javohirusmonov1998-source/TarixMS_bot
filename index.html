@@ -121,6 +121,8 @@ button{border-radius:8px}
 .spine b{font:700 27px Georgia,serif;color:#ffe9a8}.spine span{font-size:12px;font-weight:400}
 .spine small{margin-top:auto;font-size:10px;line-height:1.2;border-top:1px solid #ffffff66;padding-top:6px;width:100%}
 .spine.t1{background:#1d4f7c}.spine.t2{background:#6e2b3a}.spine.t3{background:#1f5a48}
+.muqovalar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.muqova{padding:0;background:none;border-radius:8px;overflow:hidden;box-shadow:0 8px 16px -6px #0008}.muqova img{display:block;width:100%;aspect-ratio:2/3}
 </style>
 </head>
 <body>
@@ -224,7 +226,7 @@ let fan = "tarix";
 let allowed = null;
 const ruxsat = id => !allowed || allowed.includes(id);
 const fanOf = m => (BOOKS.find(b => b.mavzular.includes(m)) || {}).fan || "tarix";
-const kitobNomi = b => !b ? "" : (b.sinf ? b.sinf + "-sinf " : "") + b.nom;
+const kitobNomi = b => !b ? "" : (b.sinf ? b.sinf + "-sinf " : "") + b.nom + (b.fan === "tanqidiy" ? " 1-kitob" : "");
 const tanla = id => { if (!ruxsat(id)) { fanYopiq(id); return false; } fan = id; return true; };
 function fanYopiq(id) {
   page(0, btn("← Orqaga", "", home), el("div", "lock", el("i", "", "🔒"), el("h1", "", FANLAR.find(f => f[0] === id)[2] + " yopiq"),
@@ -352,7 +354,8 @@ function books() {
     if (!data.set.subjects.includes(id)) data.set.subjects.push(id); fan = id; save(); books();
   }))];
   if (fan === "tanqidiy") {
-    body.append(...BOOKS.filter(fanniki).flatMap(b => topicList(b, books)), ...others);
+    const muqova = (n, fn) => { const x = btn("", "muqova", fn), i = el("img"); i.src = "img/kitob/tf" + n + ".jpg?v=1"; i.alt = "Tanqidiy fikrlash " + n + "-kitob"; x.append(i); return x; };
+    body.append(el("div", "muqovalar", muqova(1, tanqidiy1), muqova(2, tanqidiy2)), ...others);
     page(1, el("h1", "", "Javon"), fanChips(books), search, found, body);
     return show();
   }
@@ -391,6 +394,16 @@ function book(b, part = 0) {
   page(1, btn("← Orqaga", "", books), el("h1", "", b.sinf + "-sinf · " + b.nom),
     ...(tabs ? [el("div", "chips", ...b.mavzular.map((x, i) => btn((i + 1) + "-mavzu", i === part ? "on" : "", () => book(b, i)))), topicItem(m, () => book(b, part))]
       : topicList(b, () => book(b))));
+}
+
+// Tanqidiy fikrlash kitoblari
+function tanqidiy1() {
+  page(1, btn("← Orqaga", "", books), el("h1", "", "Tanqidiy fikrlash · 1-kitob"), muted("22 ta mavzu · Muallif: " + AUTHOR),
+    ...BOOKS.filter(b => b.fan === "tanqidiy").flatMap(b => topicList(b, tanqidiy1)));
+}
+function tanqidiy2() {
+  page(1, btn("← Orqaga", "", books), el("h1", "", "Tanqidiy fikrlash · 2-kitob"), muted("13 ta mavzu · Muallif: " + AUTHOR),
+    card(el("b", "", "Tayyorlanmoqda"), muted("Mavzular va testlar tez orada joylanadi.")));
 }
 
 // ---------- Mashq (kartochka) ----------
