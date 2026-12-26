@@ -4,6 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Test</title>
+<script>
+// Cloudflare'ga ko'chish: eski manzildan yo'naltirish va natijalarni bir marta olib o'tish
+(function () {
+  var NEW = "https://holy-field-cdbd.javohirusmonov1998.workers.dev/app/", OLD = "https://javohirusmonov1998-source.github.io/TarixMS_bot/kochir.html", YONALTIR = false;
+  var h = location.hash;
+  if (/github\.io$/.test(location.hostname)) { if (YONALTIR) location.replace(NEW + h); return; }
+  if (!/workers\.dev$/.test(location.hostname)) return;
+  try {
+    var m = h.match(/&kochir=([^&]*)/);
+    if (m) {
+      history.replaceState(null, "", location.pathname + location.search + h.replace(m[0], ""));
+      // Faqat o'zimiz boshlagan ko'chirish qabul qilinadi
+      if (sessionStorage.getItem("kochish")) {
+        var d = JSON.parse(decodeURIComponent(m[1]));
+        for (var k in d) localStorage.setItem(k, d[k]);
+        localStorage.setItem("kochdi", "1"); sessionStorage.removeItem("kochish");
+      }
+    } else if (!localStorage.getItem("kochdi") && !localStorage.getItem("test-v1") && !sessionStorage.getItem("kochish") && h.indexOf("tgWebAppData=") >= 0 && Date.now() < Date.UTC(2027, 5, 1)) {
+      sessionStorage.setItem("kochish", "1"); location.replace(OLD + h);
+    }
+  } catch (e) {}
+})();
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#eef0f4;--card:#fff;--text:#111418;--muted:#66707c;--accent:#0f766e;--soft:color-mix(in srgb,var(--accent) 14%,#fff);--ok:#1a7f4b;--bad:#c2413b;--line:#e4e7eb}

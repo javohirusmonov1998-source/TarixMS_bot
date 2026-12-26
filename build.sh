@@ -1,0 +1,10 @@
+#!/bin/sh
+# Ilova fayllarini Cloudflare uchun public/app ichiga yig'adi (server kodi kirmaydi)
+set -e
+rm -rf public && mkdir -p public/app
+cp index.html savollar.js tarix6.js tarix7_11.js variant1.js huquq.js tanqidiy.js sozlama.js extra.js public/app/
+cp -r img pdf public/app/
+# Cloudflare bitta fayl uchun 25 MB dan kattasini qabul qilmaydi
+find public -type f -size +25M -print -delete
+# PDF ro'yxati (GitHub Pages'da buni Jekyll tuzar edi)
+(cd public/app && python3 -c 'import os,json; print(json.dumps(sorted("/"+os.path.join(d,f) for d,_,fs in os.walk("pdf") for f in fs if f.lower().endswith(".pdf"))))' > pdf-royxat.json)

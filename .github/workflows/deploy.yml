@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [worker.js, db.js, esse.js, wrangler.toml, .github/workflows/deploy.yml]
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -18,3 +17,9 @@ jobs:
         run: |
           sleep 20
           curl -sS --retry 3 --retry-all-errors https://holy-field-cdbd.javohirusmonov1998.workers.dev/setup
+      - name: Ilova yangi manzilda ochilishini tekshirish
+        run: |
+          B=https://holy-field-cdbd.javohirusmonov1998.workers.dev
+          for f in app/ app/index.html app/extra.js app/tanqidiy.js app/tarix7_11.js app/pdf-royxat.json app/img/kitob/tf1.jpg; do
+            curl -sSfL --retry 5 --retry-all-errors -o /dev/null -w "%{http_code} %{size_download} $f\n" "$B/$f"
+          done

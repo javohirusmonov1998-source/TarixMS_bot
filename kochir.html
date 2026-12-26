@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Yangilanmoqda…</title>
+<p style="font:16px system-ui;text-align:center;margin-top:40px">Yangilanmoqda…</p>
+<script>
+// Eski manzildagi natijalarni (XP, seriya, javoblar) yangi manzilga olib o'tadi
+var d = {};
+try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("__telegram__") !== 0) d[k] = localStorage.getItem(k); } } catch (e) {}
+location.replace("https://holy-field-cdbd.javohirusmonov1998.workers.dev/app/" + (location.hash || "#") + "&kochir=" + encodeURIComponent(JSON.stringify(d)));
+</script>
