@@ -132,7 +132,7 @@ button{border-radius:8px}
 <script src="tarix7_11.js?v=2"></script>
 <script src="variant1.js"></script>
 <script src="huquq.js"></script>
-<script src="tanqidiy.js?v=1"></script>
+<script src="tanqidiy.js?v=2"></script>
 <script src="sozlama.js"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -226,7 +226,7 @@ let fan = "tarix";
 let allowed = null;
 const ruxsat = id => !allowed || allowed.includes(id);
 const fanOf = m => (BOOKS.find(b => b.mavzular.includes(m)) || {}).fan || "tarix";
-const kitobNomi = b => !b ? "" : (b.sinf ? b.sinf + "-sinf " : "") + b.nom + (b.fan === "tanqidiy" ? " 1-kitob" : "");
+const kitobNomi = b => !b ? "" : (b.sinf ? b.sinf + "-sinf " : "") + b.nom + (b.fan === "tanqidiy" ? " " + (b.kitob || 1) + "-kitob" : "");
 const tanla = id => { if (!ruxsat(id)) { fanYopiq(id); return false; } fan = id; return true; };
 function fanYopiq(id) {
   page(0, btn("← Orqaga", "", home), el("div", "lock", el("i", "", "🔒"), el("h1", "", FANLAR.find(f => f[0] === id)[2] + " yopiq"),
@@ -399,11 +399,11 @@ function book(b, part = 0) {
 // Tanqidiy fikrlash kitoblari
 function tanqidiy1() {
   page(1, btn("← Orqaga", "", books), el("h1", "", "Tanqidiy fikrlash · 1-kitob"), muted("22 ta mavzu · Muallif: " + AUTHOR),
-    ...BOOKS.filter(b => b.fan === "tanqidiy").flatMap(b => topicList(b, tanqidiy1)));
+    ...BOOKS.filter(b => b.fan === "tanqidiy" && !b.kitob).flatMap(b => topicList(b, tanqidiy1)));
 }
 function tanqidiy2() {
-  page(1, btn("← Orqaga", "", books), el("h1", "", "Tanqidiy fikrlash · 2-kitob"), muted("13 ta mavzu · Muallif: " + AUTHOR),
-    card(el("b", "", "Tayyorlanmoqda"), muted("Mavzular va testlar tez orada joylanadi.")));
+  page(1, btn("← Orqaga", "", books), el("h1", "", "Tanqidiy fikrlash · 2-kitob"), muted("13 ta mavzu va aralash bo'lim · 800 ta test · Muallif: " + AUTHOR),
+    ...BOOKS.filter(b => b.kitob === 2).flatMap(b => topicList(b, tanqidiy2)));
 }
 
 // ---------- Mashq (kartochka) ----------
