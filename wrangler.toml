@@ -9,6 +9,7 @@ APP_URL = "https://holy-field-cdbd.javohirusmonov1998.workers.dev/app/"
 # Ilova fayllari (bepul va cheklanmagan trafik). Manzili: .../app/
 [assets]
 directory = "./public"
+binding = "ASSETS"
 
 [build]
 command = "sh build.sh"

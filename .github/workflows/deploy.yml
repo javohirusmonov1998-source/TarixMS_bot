@@ -23,3 +23,5 @@ jobs:
           for f in app/ app/index.html app/extra.js app/tanqidiy.js app/tarix7_11.js app/pdf-royxat.json app/img/kitob/tf1.jpg; do
             curl -sSfL --retry 5 --retry-all-errors -o /dev/null -w "%{http_code} %{size_download} $f\n" "$B/$f"
           done
+          F=$(cd pdf && find . -iname '*.pdf' | head -1 | cut -c3-)
+          if [ -n "$F" ]; then curl -sSfI --retry 3 "$B/yukla/pdf/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$F")" | grep -iE "^(HTTP|content-)"; fi

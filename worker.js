@@ -210,6 +210,16 @@ export default {
       if (request.method !== "POST") return reply({ ok: false }, 405);
       return handleApi(request, env);
     }
+    // PDF'ni telefonga saqlash: fayl "yuklab olinadigan" sarlavha bilan beriladi
+    if (url.pathname.startsWith("/yukla/pdf/") && /\.pdf$/i.test(url.pathname)) {
+      const f = await env.ASSETS.fetch(new URL("/app" + url.pathname.slice(6), url));
+      if (!f.ok) return new Response("Fayl topilmadi", { status: 404 });
+      return new Response(f.body, { headers: {
+        "content-type": "application/pdf",
+        "content-disposition": "attachment; filename*=UTF-8''" + url.pathname.split("/").pop(),
+        "access-control-allow-origin": "https://web.telegram.org"
+      } });
+    }
     const api = async (method, body) => (await fetch(tgUrl(env, method), {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
     })).json();

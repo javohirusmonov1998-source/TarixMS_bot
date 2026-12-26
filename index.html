@@ -652,15 +652,21 @@ function certificate() {
     el("h2", "", "Mavzulashgan (darslikdan)"),
     ...grades().map(g => { const nom = fan === "tarix" && g > 6 ? "O'zbekiston va Jahon tarixi" : shelf().find(b => b.sinf === g).nom; return item("📗 " + g + "-sinf", nom, () => section(g + "-sinf · " + nom, prefix() + g + "-sinf", g)); }));
 }
+// PDF'ni telefonga saqlash (eski Telegram'da brauzer orqali yuklanadi)
+function yuklab(f) {
+  const url = new URL("/yukla" + f.split("/").map(encodeURIComponent).join("/"), location.origin).href;
+  if (tg && tg.downloadFile && tg.isVersionAtLeast("8.0")) tg.downloadFile({ url, file_name: f.split("/").pop() });
+  else link_(url);
+}
 function pdfList(dir) {
   const box = el("div");
   const draw = () => {
     if (!box.isConnected) return;
     const files = (pdfs || []).filter(f => f.startsWith("/pdf/" + dir + "/"));
-    box.replaceChildren(...(files.length ? files.map(f => item("📄 " + f.split("/").pop().replace(/\.pdf$/i, "").replace(/_/g, " "), "PDF ochish", () => {
+    box.replaceChildren(...(files.length ? files.flatMap(f => [item("📄 " + f.split("/").pop().replace(/\.pdf$/i, "").replace(/_/g, " "), "PDF ochish", () => {
       const url = new URL(f.slice(1).split("/").map(encodeURIComponent).join("/"), location.href).href;
       tg && tg.openLink ? tg.openLink(url) : window.open(url);
-    })) : [card(muted(pdfs ? "PDF hali joylanmagan." : "PDF ro'yxatini yuklab bo'lmadi."))]));
+    }), btn("⬇️ Yuklab olish", "opt wide", () => yuklab(f))]) : [card(muted(pdfs ? "PDF hali joylanmagan." : "PDF ro'yxatini yuklab bo'lmadi."))]));
   };
   box.append(card(muted("Yuklanmoqda...")));
   setTimeout(() => loadPdfs().then(draw));
