@@ -274,7 +274,7 @@ function home() {
   page(0, who, banner, el("h2", "", "Fanni tanlang"), tiles, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
     isAdmin() ? item("👥 Foydalanuvchilar", "Bloklash va ochib berish", usersPage) : null,
-    item("🤝 Do'st taklif qiling", "10 ta faol do'st = 1 fan 30 kun bepul", invitePage),
+    item("🤝 Do'st taklif qiling", "7 ta faol do'st = 1 fan 30 kun bepul", invitePage),
     ask,
     fan === "tarix" ? item("📚 Materiallar", "Darsliklar, xarita, tahlil", materials) : null,
     fan === "tarix" ? item("❓ Ehtimoliy savollar", "Imtihonga tushishi mumkin", () => folder("Ehtimoliy savollar", "ehtimoliy", home)) : null,
@@ -610,7 +610,7 @@ function premium() {
   const pay = btn("💳 To'lov qilish · Tez orada", "white main", () => {}); pay.disabled = true;
   page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov va foiz"),
     el("div", "card hero", muted("Sizning foizingiz"), el("h1", "", "0%"), bar(0), muted("Birinchi 3 kun bepul")),
-    card(el("b", "", "🤝 Do'st taklif qiling"), muted("10 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)),
+    card(el("b", "", "🤝 Do'st taklif qiling"), muted("7 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)),
     card(el("b", "", "Qanday ishlaydi?"), muted("1. Istalgan summani tanlaysiz."), muted("2. To'lov foizga aylanadi."), muted("3. 100% bo'lganda Premium ochiladi (" + som(PRICE) + ").")),
     card(el("b", "", "Summani tanlang"),
       el("div", "seg sums", ...[5000, 10000, 20000, 30000, 50000, 100000].map(v => btn(som(v), v === amount ? "on" : "", () => { amount = v; premium(); }))),

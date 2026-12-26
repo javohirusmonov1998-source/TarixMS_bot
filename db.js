@@ -3,7 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const DAY = 864e5, TRIAL = 3 * DAY;
 // Taklif mukofoti: har REF_NEED ta faol do'st uchun 1 ta fan REF_DAYS kunga
-const REF_NEED = 10, REF_DAYS = 30;
+const REF_NEED = 7, REF_DAYS = 30;
 // Toshkent vaqti (UTC+5)
 const local = (t = Date.now()) => new Date(t + 5 * 36e5);
 export const daraja = ball => ball >= 70 ? "A+" : ball >= 65 ? "A" : ball >= 60 ? "B+" : ball >= 55 ? "B" : ball >= 50 ? "C+" : ball >= 46 ? "C" : "";
