@@ -192,22 +192,34 @@ function usersPage() {
     // Har bir o'quvchiga fanlar alohida ochiladi
     const opened = u => u.access === "open" ? FANLAR.map(f => f[0]) : String(u.fans || "").split(",").filter(Boolean);
     const toggle = async (u, id, nom) => {
-      const has = opened(u).includes(id), list = has ? opened(u).filter(f => f !== id) : [...opened(u), id];
-      if (!confirm(fio(u) + ": " + nom + (has ? " yopilsinmi?" : " ochilsinmi?"))) return;
+      const list = opened(u).filter(f => f !== id);
+      if (!confirm(fio(u) + ": " + nom + " yopilsinmi?")) return;
       const x = await api("fans", { id: u.id, fans: list });
       if (x.xato) return toast(x.xato);
       u.fans = list.join(","); if (u.access === "open") u.access = "";
       draw(); toast("Saqlandi ✅");
     };
-    const fanRow = u => {
-      const row = el("div", "chips", ...FANLAR.map(([id, , nom]) => btn((opened(u).includes(id) ? "✅ " : "➕ ") + nom, opened(u).includes(id) ? "on" : "", () => toggle(u, id, nom))));
-      row.style.flexWrap = "wrap";
-      return row;
+    const sana = ms => new Date(ms).toLocaleDateString("ru-RU", { timeZone: "Asia/Tashkent", day: "2-digit", month: "2-digit" });
+    const timed = (u, id) => u.bonus.find(b => b.fan === id);
+    // 30 kunlik ochish (to'lov bo'yicha): ochish, uzaytirish, yopish
+    const month = async (u, id, nom, off) => {
+      if (!confirm(fio(u) + ": " + nom + (off ? " yopilsinmi?" : " 30 kunga ochilsinmi?"))) return;
+      const x = await api("month", { id: u.id, fan: id, off });
+      if (x.xato) return toast(x.xato);
+      u.bonus = x.bonus; draw(); toast("Saqlandi ✅");
     };
+    const wrap = kids => { const row = el("div", "chips", ...kids); row.style.flexWrap = "wrap"; return row; };
+    const fanRow = u => wrap(FANLAR.map(([id, , nom]) => {
+      const w = timed(u, id), forever = opened(u).includes(id);
+      if (forever) return btn("✅ " + nom, "on", () => toggle(u, id, nom));
+      return w ? btn("✅ " + nom + " · " + sana(w.until), "on", () => month(u, id, nom, true)) : btn("➕ " + nom, "", () => month(u, id, nom));
+    }));
+    const extend = u => u.bonus.length ? wrap(FANLAR.filter(f => timed(u, f[0]) && !opened(u).includes(f[0]))
+      .map(([id, , nom]) => btn("🔁 " + nom + " +30 kun", "", () => month(u, id, nom)))) : null;
     const label = u => holat(u) !== "ochiq" ? HOLAT[holat(u)] + (holat(u) === "sinov" ? " · " + u.left + " kun qoldi" : "")
       : u.access === "open" ? "✅ Hamma fan ochiq"
-      : "✅ Ochiq: " + FANLAR.filter(f => opened(u).includes(f[0]) || u.bonus.some(b => b.fan === f[0])).map(f => f[2] + (opened(u).includes(f[0]) ? "" : " (🎁 taklif)")).join(", ");
-    const actions = u => isMe(u) ? [] : [muted("Fanlarni ochish:"), fanRow(u),
+      : "✅ Ochiq: " + FANLAR.filter(f => opened(u).includes(f[0]) || timed(u, f[0])).map(f => f[2] + (opened(u).includes(f[0]) ? "" : " (" + (timed(u, f[0]).src ? "" : "🎁 ") + sana(timed(u, f[0]).until) + " gacha)")).join(", ");
+    const actions = u => isMe(u) ? [] : [muted("30 kunga ochish:"), fanRow(u), extend(u),
       u.access !== "open" ? btn("✅ Hamma fanni ochish", "opt", () => set(u, "open", "kirish ochilsinmi?")) : btn("↩️ Ochiqlikni bekor qilish", "opt", () => set(u, "", "ochiqlik bekor qilinsinmi?")),
       u.access !== "blocked" ? btn("🚫 Bloklash", "opt", () => set(u, "blocked", "bloklansinmi?")) : btn("🔓 Blokdan chiqarish", "opt", () => set(u, "", "blokdan chiqarilsinmi?"))];
     const draw = () => {
@@ -361,7 +373,7 @@ function inviteCard(r, done) {
     muted("Do'stingiz havolangiz orqali birinchi marta kirib, bitta testda kamida 10 ta savolga javob bersa, hisobga o'tadi."),
     el("b", "", "Faol do'stlar: " + step + " / " + r.need), bar(step / r.need * 100),
     muted("Jami taklif: " + r.invited + " · faoli: " + r.activeRefs),
-    ...r.rewards.map(w => muted("🎁 " + FANLAR.find(f => f[0] === w.fan)[2] + " ochiq: " + new Date(w.until).toLocaleDateString("ru-RU", { timeZone: "Asia/Tashkent" }) + " gacha")),
+    ...r.rewards.map(w => muted((w.src ? "✅ " : "🎁 ") + FANLAR.find(f => f[0] === w.fan)[2] + " ochiq: " + new Date(w.until).toLocaleDateString("ru-RU", { timeZone: "Asia/Tashkent" }) + " gacha")),
     ...(r.available ? [el("b", "", "🎉 Mukofot tayyor! Fanni tanlang:"), chips] : []),
     el("div", "url lat", url),
     el("div", "seg", btn("📤 Ulashish", "on", () => link("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent("Milliy sertifikatga birga tayyorlanamiz!"))),

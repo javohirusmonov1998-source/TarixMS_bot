@@ -35,6 +35,7 @@ export class Db extends DurableObject {
     const have = this.all("PRAGMA table_info(users)").map(c => c.name);
     ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0", "since INTEGER", "access TEXT DEFAULT ''", "fans TEXT DEFAULT ''", "active INTEGER DEFAULT 0"]
       .filter(c => !have.includes(c.split(" ")[0])).forEach(c => this.sql.exec("ALTER TABLE users ADD COLUMN " + c));
+    if (!this.all("PRAGMA table_info(rewards)").some(c => c.name === "src")) this.sql.exec("ALTER TABLE rewards ADD COLUMN src TEXT DEFAULT ''");
     // Oldin test ishlagan do'stlar ham faol hisoblanadi
     if (!have.includes("active")) this.sql.exec("UPDATE users SET active=1 WHERE tested=1");
   }
@@ -57,28 +58,34 @@ export class Db extends DurableObject {
     if (u.access === "blocked") return "blok";
     return u.access !== "open" && !u.fans && !this.rewards(id).length && Date.now() - u.since > TRIAL ? "tugadi" : "";
   }
-  // Hozir amalda turgan mukofot fanlari
-  rewards(id) { return this.all("SELECT fan, MAX(until) until FROM rewards WHERE uid=? AND until>? GROUP BY fan", id, Date.now()); }
+  // Hozir amalda turgan muddatli fanlar (to'lov yoki taklif mukofoti)
+  rewards(id) { return this.all("SELECT fan, MAX(until) until, MAX(src) src FROM rewards WHERE uid=? AND until>? GROUP BY fan", id, Date.now()); }
   refInfo(id) {
     const r = this.one("SELECT COUNT(*) n, COALESCE(SUM(active),0) a FROM users WHERE ref=?", id);
-    const used = this.one("SELECT COUNT(*) n FROM rewards WHERE uid=?", id).n;
+    const used = this.one("SELECT COUNT(*) n FROM rewards WHERE uid=? AND src=''", id).n;
     return { invited: r.n, activeRefs: r.a, need: REF_NEED, days: REF_DAYS, available: Math.max(0, Math.floor(r.a / REF_NEED) - used), rewards: this.rewards(id) };
   }
   claim(id, fan) {
     if (!this.refInfo(id).available) return false;
-    // Shu fan hali amalda bo'lsa, muddat ustiga qo'shiladi
-    const from = this.rewards(id).find(r => r.fan === fan)?.until || Date.now();
-    this.sql.exec("INSERT INTO rewards(uid,fan,until) VALUES(?,?,?)", id, fan, from + REF_DAYS * DAY);
+    this.grant(id, fan, "");
     return true;
   }
+  // 30 kunga ochadi; shu fan hali amalda bo'lsa, muddat ustiga qo'shiladi
+  grant(id, fan, src) {
+    const from = this.rewards(id).find(r => r.fan === fan)?.until || Date.now();
+    this.sql.exec("INSERT INTO rewards(uid,fan,until,src) VALUES(?,?,?,?)", id, fan, from + REF_DAYS * DAY, src);
+  }
+  // Muddatli ochishni yopadi (yozuv qoladi: ishlatilgan mukofot qaytib kelmaydi)
+  revoke(id, fan) { this.sql.exec("UPDATE rewards SET until=0 WHERE uid=? AND fan=?", id, fan); }
   activate(id) { this.sql.exec("UPDATE users SET active=1 WHERE id=?", id); }
   // Ochiq fanlar: null - hammasi. Admin fan tanlagan bo'lsa, bepul muddatda ham faqat o'shalar
   fansOf(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
     if (u.access === "open") return null;
     // Admin ochgan fanlar ham, taklif mukofoti ham qo'shiladi; bepul muddatda (admin tanlamagan bo'lsa) hammasi
-    if (!u.fans && Date.now() - u.since <= TRIAL) return null;
-    return [...new Set([...u.fans.split(",").filter(Boolean), ...this.rewards(id).map(r => r.fan)])];
+    const timed = this.rewards(id);
+    if (!u.fans && !timed.some(r => r.src === "admin") && Date.now() - u.since <= TRIAL) return null;
+    return [...new Set([...u.fans.split(",").filter(Boolean), ...timed.map(r => r.fan)])];
   }
   setFans(id, fans) { this.sql.exec("UPDATE users SET fans=?, access=CASE WHEN access='open' THEN '' ELSE access END WHERE id=?", fans.join(","), id); }
   setAccess(id, access) { this.sql.exec("UPDATE users SET access=? WHERE id=?", access, id); }

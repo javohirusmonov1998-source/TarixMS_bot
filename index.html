@@ -603,18 +603,16 @@ function qaBook(b) {
 }
 
 // ---------- Premium (to'lov hali yoqilmagan) ----------
-const PRICE = 100000;
-let amount = PRICE;
-const som = n => String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " so'm";
+// Narxlar (so'mda). 0 bo'lsa, "admindan so'rang" deb chiqadi
+const NARX = { bitta: 0, hammasi: 0 };
+const som = n => n ? String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " so'm" : "Narxini admindan so'rang";
 function premium() {
-  const pay = btn("💳 To'lov qilish · Tez orada", "white main", () => {}); pay.disabled = true;
-  page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov va foiz"),
-    el("div", "card hero", muted("Sizning foizingiz"), el("h1", "", "0%"), bar(0), muted("Birinchi 3 kun bepul")),
-    card(el("b", "", "🤝 Do'st taklif qiling"), muted("7 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)),
-    card(el("b", "", "Qanday ishlaydi?"), muted("1. Istalgan summani tanlaysiz."), muted("2. To'lov foizga aylanadi."), muted("3. 100% bo'lganda Premium ochiladi (" + som(PRICE) + ").")),
-    card(el("b", "", "Summani tanlang"),
-      el("div", "seg sums", ...[5000, 10000, 20000, 30000, 50000, 100000].map(v => btn(som(v), v === amount ? "on" : "", () => { amount = v; premium(); }))),
-      muted(som(amount) + " = " + Math.round(amount / PRICE * 100) + "%"), pay));
+  page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov"),
+    card(el("b", "", "📘 1 ta fan · 30 kun"), el("h2", "", som(NARX.bitta))),
+    card(el("b", "", "📚 Hamma fan · 30 kun"), el("h2", "", som(NARX.hammasi))),
+    card(el("b", "", "Qanday ishlaydi?"), muted("1. Adminga yozib, fanni tanlaysiz."), muted("2. To'lov qilib, chekni yuborasiz."), muted("3. Admin fanni 30 kunga ochadi."),
+      btn("✈️ Adminga yozish", "main wide", () => link("https://t.me/" + ADMIN))),
+    card(el("b", "", "🤝 Do'st taklif qiling"), muted("7 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)));
 }
 
 // ---------- Profil ----------
@@ -643,7 +641,7 @@ function profile(back) {
   page(4, back ? btn("← Mashqqa qaytish", "main", back) : null,
     el("div", "who", el("i", "", data.set.hero), el("div", "", el("b", "", user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Profil"), muted(LEVELS[level()][1] + " · " + data.xp + " XP · " + streakNow() + " kun seriya"))),
     tabs, ...body, tab === "Natijalar" ? nameCard() : null,
-    item("💎 Premium", "To'lov va foiz", premium),
+    item("💎 Premium", "Narxlar va to'lov", premium),
     item("✉️ Aloqa", "@" + ADMIN, () => link("https://t.me/" + ADMIN)),
     item("📢 Yangiliklar", "@TARIXCHI_USMONOV", () => link(CHANNEL)), footer());
 }
@@ -762,6 +760,6 @@ async function gate() {
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js?v=7"></script>
+<script src="extra.js?v=8"></script>
 </body>
 </html>

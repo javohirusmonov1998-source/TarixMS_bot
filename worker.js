@@ -152,6 +152,12 @@ async function handleApi(request, env) {
     case "delLink": await db.delLink(Number(b.id) || 0); return reply({ ok: true });
     case "stats": return reply(await db.stats());
     case "users": return reply({ list: await db.userList() });
+    case "month": {
+      if (!["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan)) return reply({ xato: "Fanni tanlang" });
+      const id = Number(b.id) || 0;
+      if (b.off) await db.revoke(id, b.fan); else await db.grant(id, b.fan, "admin");
+      return reply({ ok: true, bonus: await db.rewards(id) });
+    }
     case "fans": {
       const list = ["tarix", "huquq", "tanqidiy", "onatili"].filter(f => Array.isArray(b.fans) && b.fans.includes(f));
       await db.setFans(Number(b.id) || 0, list); return reply({ ok: true });
