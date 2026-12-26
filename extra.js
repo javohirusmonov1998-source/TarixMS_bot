@@ -530,14 +530,14 @@ function road() {
     out.push(btn(data.gifts[key] ? "✅" : "🎁", "gift" + (ready ? " ready" : ""), () => {
       if (data.gifts[key]) return toast("Bu sovg'a ochilgan");
       if (!ready) return toast("Sovg'a uchun bo'limdagi barcha mavzularda 80% oling");
-      data.gifts[key] = 1; data.xp += 20; save(); road(); toast("🎁 +20 XP!");
+      data.gifts[key] = 1; data.xp += 20; save(); road(); toast("🎁 +20 ball!");
     }));
   }
-  page(1, back(home), el("h1", "", "Bo'limlar yo'li"), muted(fanNom()), out.length ? el("div", "road", ...out) : card(muted("Mavzular tayyorlanmoqda.")));
+  page(1, back(home), el("h1", "", "Mavzu zanjiri"), muted(fanNom()), out.length ? el("div", "road", ...out) : card(muted("Mavzular tayyorlanmoqda.")));
 }
 function classMap() {
   const next = nextTopic();
-  page(1, back(home), el("h1", "", "Sinflar xaritasi"), muted(fanNom()), ...shelf().map(b => card(
+  page(1, back(home), el("h1", "", "Sinflar jadvali"), muted(fanNom()), ...shelf().map(b => card(
     el("b", "", b.sinf + "-sinf · " + b.nom + " — " + b.mavzular.filter(m => bestOf(m) >= 80).length + "/" + b.mavzular.length),
     b.mavzular.length ? el("div", "strip", ...b.mavzular.map((m, i) => node(m, i, next, classMap))) : muted("Tayyorlanmoqda"))));
 }
@@ -582,7 +582,7 @@ function textbook(t) {
     const x = btn("", "tile", () => {
       if (part === "testlar") return page(1, back(again), el("h1", "", label), muted(title), ...tests.map(m => topicItem(m, () => textbook(t))),
         linkList(key), pdfList(key), isAdmin() ? btn("➕ PDF joylash", "main", () => link_(REPO + "/upload/main/pdf/" + key)) : null);
-      if (part === "savol") return page(1, back(again), el("h1", "", label), muted(title + " · Bilardim · Bilmasdim"), ...topics.filter(m => m.savollar.length).map(cardItem),
+      if (part === "savol") return page(1, back(again), el("h1", "", label), muted(title + " · Bilaman · Takrorlayman"), ...topics.filter(m => m.savollar.length).map(cardItem),
         linkList(key), pdfList(key), isAdmin() ? btn("➕ PDF joylash", "main", () => link_(REPO + "/upload/main/pdf/" + key)) : null);
       folder(label, key, again);
     });
