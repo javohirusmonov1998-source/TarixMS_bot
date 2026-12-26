@@ -195,7 +195,8 @@ const tanla = id => { if (!ruxsat(id)) { fanYopiq(id); return false; } fan = id;
 function fanYopiq(id) {
   page(0, btn("← Orqaga", "", home), el("div", "lock", el("i", "", "🔒"), el("h1", "", FANLAR.find(f => f[0] === id)[2] + " yopiq"),
     muted("Bu fan uchun kursga yozilsangiz, admin ochib beradi.")),
-    btn("Kursga yozilish", "main wide", () => link("https://t.me/" + ADMIN)));
+    btn("Kursga yozilish", "main wide", () => link("https://t.me/" + ADMIN)),
+    btn("🤝 Do'st taklif qilib bepul ochish", "opt wide", invitePage));
 }
 // Fani ko'rsatilmagan variant va kitoblar Tarixga tegishli
 const fanniki = x => (x.fan || "tarix") === fan;
@@ -273,6 +274,7 @@ function home() {
   page(0, who, banner, el("h2", "", "Fanni tanlang"), tiles, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
     isAdmin() ? item("👥 Foydalanuvchilar", "Bloklash va ochib berish", usersPage) : null,
+    item("🤝 Do'st taklif qiling", "10 ta faol do'st = 1 fan 30 kun bepul", invitePage),
     ask,
     fan === "tarix" ? item("📚 Materiallar", "Darsliklar, xarita, tahlil", materials) : null,
     fan === "tarix" ? item("❓ Ehtimoliy savollar", "Imtihonga tushishi mumkin", () => folder("Ehtimoliy savollar", "ehtimoliy", home)) : null,
@@ -491,6 +493,8 @@ function finish() {
   const ok = s.list.filter((q, i) => right(q, s.given[i])).length, pct = Math.round(ok / s.list.length * 100);
   data.best[s.name] = Math.max(pct, data.best[s.name] || 0);
   data.tests++; data.answered += s.list.length; data.correct += ok;
+  // Kamida 10 ta savolga javob bergan odam "faol" hisoblanadi (taklif mukofoti uchun)
+  if (s.list.filter((q, i) => s.given[i] !== undefined && s.given[i] !== "").length >= 10) api("active");
   if (s.name === "Kunlik 5 savol") todayData().five = 1; else todayData().variant = 1;
   touch(ok);
   data.results.unshift({ nom: s.name, pct, day: today() }); data.results.splice(30); save();
@@ -606,6 +610,7 @@ function premium() {
   const pay = btn("💳 To'lov qilish · Tez orada", "white main", () => {}); pay.disabled = true;
   page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov va foiz"),
     el("div", "card hero", muted("Sizning foizingiz"), el("h1", "", "0%"), bar(0), muted("Birinchi 3 kun bepul")),
+    card(el("b", "", "🤝 Do'st taklif qiling"), muted("10 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)),
     card(el("b", "", "Qanday ishlaydi?"), muted("1. Istalgan summani tanlaysiz."), muted("2. To'lov foizga aylanadi."), muted("3. 100% bo'lganda Premium ochiladi (" + som(PRICE) + ").")),
     card(el("b", "", "Summani tanlang"),
       el("div", "seg sums", ...[5000, 10000, 20000, 30000, 50000, 100000].map(v => btn(som(v), v === amount ? "on" : "", () => { amount = v; premium(); }))),
@@ -721,11 +726,12 @@ new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? translit
   .observe(document.body, { childList: true, subtree: true, characterData: true });
 
 // Bepul muddati tugagan yoki admin bloklagan foydalanuvchi ko'radigan ekran
-function locked(why, id) {
+function locked(why, id, ref) {
   const blok = why === "blok";
   screen(el("div", "lock", el("i", "", blok ? "🚫" : "🔒"), el("h1", "", blok ? "Kirish yopilgan" : "Bepul 3 kunlik muddat tugadi"),
     muted(blok ? "Savol bo'lsa, admin bilan bog'laning." : "Natijalaringiz saqlanib qoladi. Kursga yozilsangiz, shu yerdan davom etasiz.")),
     btn(blok ? "✈️ Admin bilan bog'lanish" : "Kursga yozilish", "main wide", () => link("https://t.me/" + ADMIN)),
+    ref ? inviteCard({ ...ref, id }, gate) : null,
     btn("Qayta urinish", "opt", gate), id ? muted("Sizning ID: " + id) : null);
 }
 
@@ -749,13 +755,13 @@ async function gate() {
     }
     return start();
   }
-  if (r.yopiq) return locked(r.yopiq, r.id);
+  if (r.yopiq) return locked(r.yopiq, r.id, r.ref);
   screen(el("h1", "", "Obuna bo'ling"),
     card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
     r.kanal ? btn("📢 Telegram kanal", "opt", () => tg && tg.openTelegramLink ? tg.openTelegramLink(r.kanal) : window.open(r.kanal)) : null,
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js?v=6"></script>
+<script src="extra.js?v=7"></script>
 </body>
 </html>

@@ -2,6 +2,8 @@
 import { DurableObject } from "cloudflare:workers";
 
 const DAY = 864e5, TRIAL = 3 * DAY;
+// Taklif mukofoti: har REF_NEED ta faol do'st uchun 1 ta fan REF_DAYS kunga
+const REF_NEED = 10, REF_DAYS = 30;
 // Toshkent vaqti (UTC+5)
 const local = (t = Date.now()) => new Date(t + 5 * 36e5);
 export const daraja = ball => ball >= 70 ? "A+" : ball >= 65 ? "A" : ball >= 60 ? "B+" : ball >= 55 ? "B" : ball >= 50 ? "C+" : ball >= 46 ? "C" : "";
@@ -26,12 +28,15 @@ export class Db extends DurableObject {
       `attempts(code TEXT, uid INTEGER, started INTEGER, ts INTEGER, answers TEXT, wrong TEXT, correct INTEGER, total INTEGER, ball REAL, PRIMARY KEY(code, uid))`,
       `essays(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, topic TEXT, body TEXT, total REAL, comment TEXT, by TEXT, ts INTEGER)`,
       `queue(id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT, body TEXT)`,
+      `rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, fan TEXT, until INTEGER)`,
       `links(id INTEGER PRIMARY KEY AUTOINCREMENT, dir TEXT, title TEXT, url TEXT)`,
       `drafts(id INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER, msg INTEGER)`
     ].forEach(t => this.sql.exec("CREATE TABLE IF NOT EXISTS " + t));
     const have = this.all("PRAGMA table_info(users)").map(c => c.name);
-    ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0", "since INTEGER", "access TEXT DEFAULT ''", "fans TEXT DEFAULT ''"]
+    ["region TEXT DEFAULT ''", "district TEXT DEFAULT ''", "status TEXT DEFAULT ''", "goal TEXT DEFAULT ''", "plan TEXT DEFAULT ''", "done INTEGER DEFAULT 0", "since INTEGER", "access TEXT DEFAULT ''", "fans TEXT DEFAULT ''", "active INTEGER DEFAULT 0"]
       .filter(c => !have.includes(c.split(" ")[0])).forEach(c => this.sql.exec("ALTER TABLE users ADD COLUMN " + c));
+    // Oldin test ishlagan do'stlar ham faol hisoblanadi
+    if (!have.includes("active")) this.sql.exec("UPDATE users SET active=1 WHERE tested=1");
   }
   all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
   one(q, ...a) { return this.all(q, ...a)[0] || null; }
@@ -50,22 +55,37 @@ export class Db extends DurableObject {
   lock(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
     if (u.access === "blocked") return "blok";
-    return u.access !== "open" && !u.fans && Date.now() - u.since > TRIAL ? "tugadi" : "";
+    return u.access !== "open" && !u.fans && !this.rewards(id).length && Date.now() - u.since > TRIAL ? "tugadi" : "";
   }
+  // Hozir amalda turgan mukofot fanlari
+  rewards(id) { return this.all("SELECT fan, MAX(until) until FROM rewards WHERE uid=? AND until>? GROUP BY fan", id, Date.now()); }
+  refInfo(id) {
+    const r = this.one("SELECT COUNT(*) n, COALESCE(SUM(active),0) a FROM users WHERE ref=?", id);
+    const used = this.one("SELECT COUNT(*) n FROM rewards WHERE uid=?", id).n;
+    return { invited: r.n, activeRefs: r.a, need: REF_NEED, days: REF_DAYS, available: Math.max(0, Math.floor(r.a / REF_NEED) - used), rewards: this.rewards(id) };
+  }
+  claim(id, fan) {
+    if (!this.refInfo(id).available) return false;
+    // Shu fan hali amalda bo'lsa, muddat ustiga qo'shiladi
+    const from = this.rewards(id).find(r => r.fan === fan)?.until || Date.now();
+    this.sql.exec("INSERT INTO rewards(uid,fan,until) VALUES(?,?,?)", id, fan, from + REF_DAYS * DAY);
+    return true;
+  }
+  activate(id) { this.sql.exec("UPDATE users SET active=1 WHERE id=?", id); }
   // Ochiq fanlar: null - hammasi. Admin fan tanlagan bo'lsa, bepul muddatda ham faqat o'shalar
   fansOf(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
     if (u.access === "open") return null;
-    if (u.fans) return u.fans.split(",");
-    return Date.now() - u.since <= TRIAL ? null : [];
+    // Admin ochgan fanlar ham, taklif mukofoti ham qo'shiladi; bepul muddatda (admin tanlamagan bo'lsa) hammasi
+    if (!u.fans && Date.now() - u.since <= TRIAL) return null;
+    return [...new Set([...u.fans.split(",").filter(Boolean), ...this.rewards(id).map(r => r.fan)])];
   }
   setFans(id, fans) { this.sql.exec("UPDATE users SET fans=?, access=CASE WHEN access='open' THEN '' ELSE access END WHERE id=?", fans.join(","), id); }
   setAccess(id, access) { this.sql.exec("UPDATE users SET access=? WHERE id=?", access, id); }
   profile(id) {
     const p = this.one("SELECT fam,ism,ota,remind,region,district,status,goal,plan FROM users WHERE id=?", id);
     p.plan = rejaHolati(p.plan);
-    const ref = this.one("SELECT COUNT(*) n, COALESCE(SUM(tested),0) t FROM users WHERE ref=?", id);
-    return { ...p, invited: ref.n, invitedTested: ref.t };
+    return { ...p, ...this.refInfo(id) };
   }
   saveProfile(id, fam, ism, ota) { this.sql.exec("UPDATE users SET fam=?, ism=?, ota=? WHERE id=?", fam, ism, ota, id); }
   onboard(id, p) {
@@ -92,7 +112,7 @@ export class Db extends DurableObject {
   }
   userList() {
     return this.all("SELECT id,name,username,fam,ism,region,district,status,goal,seen,since,access,fans FROM users ORDER BY seen DESC LIMIT 3000")
-      .map(u => ({ ...u, left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 3 }));
+      .map(u => ({ ...u, bonus: this.rewards(u.id), left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 3 }));
   }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }
@@ -154,6 +174,7 @@ export class Db extends DurableObject {
     this.sql.exec("UPDATE attempts SET ts=?, answers=?, wrong=?, correct=?, total=?, ball=? WHERE code=? AND uid=?",
       Date.now(), JSON.stringify(given), JSON.stringify(wrong), correct, keys.length, ball, code, id);
     this.tested(id);
+    if (given.filter(Boolean).length >= 10) this.activate(id);
     return this.view(m, this.one("SELECT * FROM attempts WHERE code=? AND uid=?", code, id));
   }
   history(id) {

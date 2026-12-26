@@ -81,7 +81,8 @@ async function handleApi(request, env) {
   const db = store(env), admin = isAdmin(env, u), str = (v, n) => String(v ?? "").trim().slice(0, n);
   await db.seen(u);
   const yopiq = admin ? "" : await db.lock(u.id);
-  if (yopiq) return reply({ xato: "Kirish yopilgan", yopiq }, 403);
+  // Muddati tugagan foydalanuvchi ham taklif mukofotini ola oladi
+  if (yopiq && !(yopiq === "tugadi" && b.act === "claim")) return reply({ xato: "Kirish yopilgan", yopiq }, 403);
   const fans = admin ? null : await db.fansOf(u.id);
   const send = (method, body) => fetch(tgUrl(env, method), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
@@ -103,6 +104,12 @@ async function handleApi(request, env) {
     case "progress": await db.progress(u.id, Math.min(2000, Math.max(0, parseInt(b.done) || 0))); return reply({ ok: true });
     case "remind": await db.setRemind(u.id, ["16:00", "19:00", "21:00"].includes(b.time) ? b.time : ""); return reply({ ok: true });
     case "tested": await db.tested(u.id); return reply({ ok: true });
+    case "active": await db.activate(u.id); return reply({ ok: true });
+    case "claim": {
+      if (!["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan)) return reply({ xato: "Fanni tanlang" });
+      if (!(await db.claim(u.id, b.fan))) return reply({ xato: "Hozircha mukofot yo'q" });
+      return reply({ ok: true, ref: await db.refInfo(u.id), fans: admin ? null : await db.fansOf(u.id) });
+    }
     case "open": return reply(await db.openMock(u.id, str(b.code, 20).toUpperCase(), fans));
     case "submit": return reply(await db.submit(u.id, str(b.code, 20).toUpperCase(), b.answers));
     case "history": return reply({ list: await db.history(u.id) });
@@ -212,7 +219,7 @@ export default {
       if (!u) return reply({ ok: false, xato: "Ilovani Telegram ichida qayta oching" }, 401);
       await store(env).seen(u);
       const yopiq = isAdmin(env, u) ? "" : await store(env).lock(u.id);
-      if (yopiq) return reply({ ok: false, yopiq, id: u.id });
+      if (yopiq) return reply({ ok: false, yopiq, id: u.id, ref: yopiq === "tugadi" ? await store(env).refInfo(u.id) : null });
       return reply({ ok: await obuna(u.id), kanal: link(), fans: isAdmin(env, u) ? null : await store(env).fansOf(u.id) });
     }
 

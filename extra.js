@@ -174,7 +174,7 @@ function percentCard(title, list, total) {
   }) : [muted("Hali ma'lumot yo'q")]));
 }
 // Admin uchun foydalanuvchilar ro'yxati: qidiruv, holat bo'yicha saralash, ochish va bloklash
-const holat = u => u.access === "blocked" ? "blok" : u.access === "open" || u.fans ? "ochiq" : u.left ? "sinov" : "tugadi";
+const holat = u => u.access === "blocked" ? "blok" : u.access === "open" || u.fans || u.bonus.length ? "ochiq" : u.left ? "sinov" : "tugadi";
 const HOLAT = { sinov: "⏳ Sinovda", tugadi: "🔒 Tugagan", ochiq: "✅ Ochiq", blok: "🚫 Blok" };
 function usersPage() {
   const search = input("🔍 Ism, username, hudud yoki ID"), box = el("div");
@@ -206,7 +206,7 @@ function usersPage() {
     };
     const label = u => holat(u) !== "ochiq" ? HOLAT[holat(u)] + (holat(u) === "sinov" ? " · " + u.left + " kun qoldi" : "")
       : u.access === "open" ? "✅ Hamma fan ochiq"
-      : "✅ Ochiq: " + FANLAR.filter(f => opened(u).includes(f[0])).map(f => f[2]).join(", ");
+      : "✅ Ochiq: " + FANLAR.filter(f => opened(u).includes(f[0]) || u.bonus.some(b => b.fan === f[0])).map(f => f[2] + (opened(u).includes(f[0]) ? "" : " (🎁 taklif)")).join(", ");
     const actions = u => isMe(u) ? [] : [muted("Fanlarni ochish:"), fanRow(u),
       u.access !== "open" ? btn("✅ Hamma fanni ochish", "opt", () => set(u, "open", "kirish ochilsinmi?")) : btn("↩️ Ochiqlikni bekor qilish", "opt", () => set(u, "", "ochiqlik bekor qilinsinmi?")),
       u.access !== "blocked" ? btn("🚫 Bloklash", "opt", () => set(u, "blocked", "bloklansinmi?")) : btn("🔓 Blokdan chiqarish", "opt", () => set(u, "", "blokdan chiqarilsinmi?"))];
@@ -328,18 +328,44 @@ function nameCard() {
   const box = el("div");
   return later(box, loadMe(), () => {
     const fam = input("Familiya", me.fam), ism = input("Ism", me.ism), ota = input("Otasining ismi (ixtiyoriy)", me.ota);
-    const url = BOT + "?start=ref_" + me.id;
     return [btn("📅 Rejam", "opt wide", planPage), btn("📝 Hudud, holat va maqsad", "opt wide", onboarding),
     card(el("b", "", "Ism-familiya"), muted("Reyting va sertifikatda ko'rsatiladi."), fam, ism, ota, btn("Saqlash", "main wide", async () => {
       const r = await api("save", { fam: fam.value, ism: ism.value, ota: ota.value });
       if (!r.xato) { data.set.fio = [fam.value, ism.value, ota.value].filter(Boolean).join(" "); save(); }
       toast(r.xato || "Saqlandi ✅");
     })),
-    card(el("b", "", "🤝 Do'stlarni taklif qiling"), muted("Shu havola sizniki. U orqali botga birinchi marta kirgan har bir do'stingiz hisobga olinadi."), el("div", "url lat", url),
-      el("div", "seg", btn("📤 Ulashish", "on", () => link("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent("Milliy sertifikatga birga tayyorlanamiz!"))),
-        btn("📋 Nusxalash", "", () => navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast("Nusxalandi"), () => toast("Havolani bosib turib nusxalang")) : toast("Havolani bosib turib nusxalang"))),
-      muted("Taklif qilganlar: " + me.invited + " · test topshirgani: " + me.invitedTested))];
+    inviteCard(me, profile)];
   });
+}
+
+function invitePage() {
+  page(4, back(home), el("h1", "", "Do'st taklif qilish"), later(el("div"), loadMe(), () => [inviteCard(me, invitePage)]));
+}
+
+// Taklif kartasi: havola, faol do'stlar soni va mukofotni olish
+function inviteCard(r, done) {
+  const url = BOT + "?start=ref_" + r.id, step = r.available ? r.need : r.activeRefs % r.need;
+  const claim = async (id, nom) => {
+    if (!confirm(nom + " fani " + r.days + " kunga ochilsinmi?")) return;
+    const x = await api("claim", { fan: id });
+    if (x.xato) return toast(x.xato);
+    allowed = x.fans;
+    if (!data.set.subjects.includes(id)) data.set.subjects.push(id);
+    fan = id; save();
+    if (me) Object.assign(me, x.ref);
+    toast("Ochildi ✅"); done();
+  };
+  const chips = el("div", "chips", ...FANLAR.map(([id, icon, nom]) => btn(icon + " " + nom, "", () => claim(id, nom))));
+  chips.style.flexWrap = "wrap";
+  return card(el("b", "", "🤝 " + r.need + " ta do'st = 1 fan " + r.days + " kun bepul"),
+    muted("Do'stingiz havolangiz orqali birinchi marta kirib, bitta testda kamida 10 ta savolga javob bersa, hisobga o'tadi."),
+    el("b", "", "Faol do'stlar: " + step + " / " + r.need), bar(step / r.need * 100),
+    muted("Jami taklif: " + r.invited + " · faoli: " + r.activeRefs),
+    ...r.rewards.map(w => muted("🎁 " + FANLAR.find(f => f[0] === w.fan)[2] + " ochiq: " + new Date(w.until).toLocaleDateString("ru-RU", { timeZone: "Asia/Tashkent" }) + " gacha")),
+    ...(r.available ? [el("b", "", "🎉 Mukofot tayyor! Fanni tanlang:"), chips] : []),
+    el("div", "url lat", url),
+    el("div", "seg", btn("📤 Ulashish", "on", () => link("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent("Milliy sertifikatga birga tayyorlanamiz!"))),
+      btn("📋 Nusxalash", "", () => navigator.clipboard ? navigator.clipboard.writeText(url).then(() => toast("Nusxalandi"), () => toast("Havolani bosib turib nusxalang")) : toast("Havolani bosib turib nusxalang"))));
 }
 
 // ---------- Reyting ----------
