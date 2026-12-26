@@ -311,6 +311,7 @@ function home() {
   page(0, who, banner, el("h2", "", "Yo'nalishni tanlang"), tiles, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
     isAdmin() ? item("👥 Foydalanuvchilar", "Bloklash va ochib berish", usersPage) : null,
+    isAdmin() ? item("💰 Narxlar", "Har bir fan narxini belgilash", () => narxPage()) : null,
     isAdmin() ? item("📊 Faollik statistikasi", "Kim, qaysi test, necha foiz", () => reportPage()) : null,
     item("🤝 Do'st taklif qiling", "7 ta faol do'st = 1 fan 30 kun bepul", invitePage),
     ask,
@@ -666,16 +667,29 @@ function qaBook(b) {
 }
 
 // ---------- Premium (to'lov hali yoqilmagan) ----------
-// Narxlar (so'mda). hammasi: 0 bo'lsa, bu karta ko'rinmaydi
-const NARX = { bitta: 59000, hammasi: 0 };
-const som = n => n ? String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " so'm" : "Narxini admindan so'rang";
+// Har bir fanning 30 kunlik narxi (so'mda). Admin o'zgartiradi, server /tekshir javobida yuboradi. 0 — hali belgilanmagan
+let NARX = { tarix: 59000, huquq: 0, tanqidiy: 99000, onatili: 0 };
+const som = n => n ? String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " so'm" : "Narxi keyinroq e'lon qilinadi";
+const narxlar = () => FANLAR.map(([id, i, n]) => card(el("b", "", i + " " + n + " · 30 kun"), el("h2", "", som(NARX[id]))));
 function premium() {
-  page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov"),
-    card(el("b", "", "📘 1 ta fan · 30 kun"), el("h2", "", som(NARX.bitta)), muted("Tarix, Huquq yoki Tanqidiy fikrlash")),
-    NARX.hammasi ? card(el("b", "", "📚 Hamma fan · 30 kun"), el("h2", "", som(NARX.hammasi))) : null,
+  page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov"), ...narxlar(),
+    isAdmin() ? btn("✏️ Narxlarni o'zgartirish", "main wide", narxPage) : null,
     card(el("b", "", "Qanday ishlaydi?"), muted("1. Adminga yozib, fanni tanlaysiz."), muted("2. To'lov qilib, chekni yuborasiz."), muted("3. Admin fanni 30 kunga ochadi."),
       btn("✈️ Adminga yozish", "main wide", () => link("https://t.me/" + ADMIN))),
     card(el("b", "", "🤝 Do'st taklif qiling"), muted("7 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)));
+}
+function narxPage() {
+  page(4, back(premium), el("h1", "", "Narxlar"), muted("30 kunlik narx, so'mda. Bo'sh qoldirsangiz: «keyinroq e'lon qilinadi»."),
+    ...FANLAR.map(([id, i, n]) => {
+      const x = input("Masalan: 59000", NARX[id] || ""); x.inputMode = "numeric";
+      return card(el("b", "", i + " " + n), x, btn("Saqlash", "main wide", async () => {
+        const sum = Number(x.value.replace(/\s/g, ""));
+        if (!Number.isInteger(sum) || sum < 0) return toast("Faqat raqam yozing");
+        const r = await api("setNarx", { fan: id, sum });
+        if (r.xato) return toast(r.xato);
+        NARX = r.narx; toast(n + ": " + som(NARX[id]));
+      }));
+    }));
 }
 
 // ---------- Profil ----------
@@ -792,6 +806,7 @@ function locked(why, id, ref) {
   screen(el("div", "lock", el("i", "", blok ? "🚫" : "🔒"), el("h1", "", blok ? "Kirish yopilgan" : "Bepul 3 kunlik muddat tugadi"),
     muted(blok ? "Savol bo'lsa, admin bilan bog'laning." : "Natijalaringiz saqlanib qoladi. Kursga yozilsangiz, shu yerdan davom etasiz.")),
     btn(blok ? "✈️ Admin bilan bog'lanish" : "Kursga yozilish", "main wide", () => link("https://t.me/" + ADMIN)),
+    ...(blok ? [] : narxlar()),
     ref ? inviteCard({ ...ref, id }, gate) : null,
     btn("Qayta urinish", "opt", gate), id ? muted("Sizning ID: " + id) : null);
 }
@@ -807,6 +822,7 @@ async function gate() {
     catch (e) { await new Promise(done => setTimeout(done, 1500)); }
   }
   r = r || { xato: "Internet bilan aloqa yo'q. Qayta urinib ko'ring." };
+  if (r.narx) NARX = r.narx;
   if (r.ok) {
     allowed = r.fans || null;
     if (allowed && allowed.length) {

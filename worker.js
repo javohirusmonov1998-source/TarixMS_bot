@@ -159,6 +159,11 @@ async function handleApi(request, env) {
     case "stats": return reply(await db.stats());
     case "users": return reply({ list: await db.userList() });
     case "report": return reply(await db.report(String(env.ADMIN || "Usmonov_Javohirbek"), [0, 1, 7, 30].includes(b.days) ? b.days : 0, Number(b.id) || 0));
+    case "setNarx": {
+      const sum = Number(b.sum);
+      if (!["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan) || !Number.isInteger(sum) || sum < 0 || sum > 10000000) return reply({ xato: "Narx noto'g'ri" });
+      await db.setNarx(b.fan, sum); return reply({ ok: true, narx: await db.narx() });
+    }
     case "month": {
       if (!["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan)) return reply({ xato: "Fanni tanlang" });
       const id = Number(b.id) || 0;
@@ -232,8 +237,8 @@ export default {
       if (!u) return reply({ ok: false, xato: "Ilovani Telegram ichida qayta oching" }, 401);
       await store(env).seen(u);
       const yopiq = isAdmin(env, u) ? "" : await store(env).lock(u.id);
-      if (yopiq) return reply({ ok: false, yopiq, id: u.id, ref: yopiq === "tugadi" ? await store(env).refInfo(u.id) : null });
-      return reply({ ok: await obuna(u.id), kanal: link(), fans: isAdmin(env, u) ? null : await store(env).fansOf(u.id) });
+      if (yopiq) return reply({ ok: false, yopiq, narx: await store(env).narx(), id: u.id, ref: yopiq === "tugadi" ? await store(env).refInfo(u.id) : null });
+      return reply({ ok: await obuna(u.id), narx: await store(env).narx(), kanal: link(), fans: isAdmin(env, u) ? null : await store(env).fansOf(u.id) });
     }
 
     if (request.method !== "POST" || !env.KALIT ||

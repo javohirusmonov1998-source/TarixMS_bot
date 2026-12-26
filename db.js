@@ -31,6 +31,7 @@ export class Db extends DurableObject {
       `rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, fan TEXT, until INTEGER)`,
       `results(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, fan TEXT, kitob TEXT, nom TEXT, ok INTEGER, total INTEGER, ts INTEGER)`,
       `links(id INTEGER PRIMARY KEY AUTOINCREMENT, dir TEXT, title TEXT, url TEXT)`,
+      `settings(k TEXT PRIMARY KEY, v TEXT)`,
       `drafts(id INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER, msg INTEGER)`
     ].forEach(t => this.sql.exec("CREATE TABLE IF NOT EXISTS " + t));
     const have = this.all("PRAGMA table_info(users)").map(c => c.name);
@@ -122,6 +123,13 @@ export class Db extends DurableObject {
     return this.all("SELECT id,name,username,fam,ism,region,district,status,goal,seen,since,access,fans FROM users ORDER BY seen DESC LIMIT 3000")
       .map(u => ({ ...u, bonus: this.rewards(u.id), left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 3 }));
   }
+  // ---------- Narxlar (30 kunlik, so'mda). 0 — hali belgilanmagan ----------
+  narx() {
+    const p = { tarix: 59000, huquq: 0, tanqidiy: 99000, onatili: 0 };
+    this.all("SELECT k,v FROM settings WHERE k LIKE 'narx:%'").forEach(r => p[r.k.slice(5)] = Number(r.v));
+    return p;
+  }
+  setNarx(fan, sum) { this.sql.exec("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", "narx:" + fan, String(sum)); }
   // ---------- Test natijalari va faollik statistikasi ----------
   addResult(uid, r) { this.sql.exec("INSERT INTO results(uid,fan,kitob,nom,ok,total,ts) VALUES(?,?,?,?,?,?,?)", uid, r.fan, r.kitob, r.nom, r.ok, r.total, Date.now()); }
   // days: 1 bugun, 7, 30; 0 - hamma vaqt. Kodli mock testlar ham qo'shiladi, admin hisoblanmaydi
