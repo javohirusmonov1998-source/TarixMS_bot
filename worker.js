@@ -105,6 +105,12 @@ async function handleApi(request, env) {
     case "remind": await db.setRemind(u.id, ["16:00", "19:00", "21:00"].includes(b.time) ? b.time : ""); return reply({ ok: true });
     case "tested": await db.tested(u.id); return reply({ ok: true });
     case "active": await db.activate(u.id); return reply({ ok: true });
+    case "result": {
+      const total = parseInt(b.total), ok = parseInt(b.ok);
+      if (!["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan) || !(total >= 1 && total <= 500 && ok >= 0 && ok <= total)) return reply({ xato: "Natija noto'g'ri" });
+      await db.addResult(u.id, { fan: b.fan, kitob: str(b.kitob, 60), nom: str(b.nom, 150), ok, total });
+      return reply({ ok: true });
+    }
     case "claim": {
       if (!["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan)) return reply({ xato: "Fanni tanlang" });
       if (!(await db.claim(u.id, b.fan))) return reply({ xato: "Hozircha mukofot yo'q" });
@@ -152,6 +158,7 @@ async function handleApi(request, env) {
     case "delLink": await db.delLink(Number(b.id) || 0); return reply({ ok: true });
     case "stats": return reply(await db.stats());
     case "users": return reply({ list: await db.userList() });
+    case "report": return reply(await db.report(String(env.ADMIN || "Usmonov_Javohirbek"), [0, 1, 7, 30].includes(b.days) ? b.days : 0, Number(b.id) || 0));
     case "month": {
       if (!["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan)) return reply({ xato: "Fanni tanlang" });
       const id = Number(b.id) || 0;

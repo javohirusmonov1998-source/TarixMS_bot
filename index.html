@@ -191,6 +191,7 @@ let fan = "tarix";
 let allowed = null;
 const ruxsat = id => !allowed || allowed.includes(id);
 const fanOf = m => (BOOKS.find(b => b.mavzular.includes(m)) || {}).fan || "tarix";
+const kitobNomi = b => !b ? "" : (b.sinf ? b.sinf + "-sinf " : "") + b.nom;
 const tanla = id => { if (!ruxsat(id)) { fanYopiq(id); return false; } fan = id; return true; };
 function fanYopiq(id) {
   page(0, btn("← Orqaga", "", home), el("div", "lock", el("i", "", "🔒"), el("h1", "", FANLAR.find(f => f[0] === id)[2] + " yopiq"),
@@ -215,7 +216,7 @@ const gradeName = g => fan === "onatili" ? "Ona tili va adabiyot" : g === 6 ? "Q
 const qCount = b => b.mavzular.reduce((n, m) => n + m.savollar.length, 0);
 const tCount = b => b.mavzular.reduce((n, m) => n + (m.testlar || []).length, 0);
 const size = m => [(m.testlar || []).length && m.testlar.length + " ta test", m.savollar.length && m.savollar.length + " ta savol-javob"].filter(Boolean).join(" · ");
-const topicTest = m => !ruxsat(fanOf(m)) ? fanYopiq(fanOf(m)) : variant({ nom: m.nom + " (test)", daqiqa: m.testlar.length, yopiq: m.testlar });
+const topicTest = m => !ruxsat(fanOf(m)) ? fanYopiq(fanOf(m)) : variant({ nom: m.nom + " (test)", daqiqa: m.testlar.length, yopiq: m.testlar, fan: fanOf(m), kitob: kitobNomi(BOOKS.find(b => b.mavzular.includes(m))) });
 // Testi bor mavzuda avval tur tanlanadi, qolganlarida darhol savol-javob ochiladi
 const openTopic = (m, back) => !ruxsat(fanOf(m)) ? fanYopiq(fanOf(m)) : m.testlar && m.testlar.length ? topicMenu(m, back) : practice(m);
 function topicMenu(m, back) {
@@ -274,6 +275,7 @@ function home() {
   page(0, who, banner, el("h2", "", "Fanni tanlang"), tiles, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
     isAdmin() ? item("👥 Foydalanuvchilar", "Bloklash va ochib berish", usersPage) : null,
+    isAdmin() ? item("📊 Faollik statistikasi", "Kim, qaysi test, necha foiz", () => reportPage()) : null,
     item("🤝 Do'st taklif qiling", "7 ta faol do'st = 1 fan 30 kun bepul", invitePage),
     ask,
     fan === "tarix" ? item("📚 Materiallar", "Darsliklar, xarita, tahlil", materials) : null,
@@ -405,21 +407,21 @@ function mock(b) {
   const ready = b.mavzular.flatMap(m => m.testlar || []);
   if (ready.length) {
     const list = shuffle(ready).slice(0, 30).map(([text, options, correct, img, note]) => ({ text, options, correct, note }));
-    return exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length);
+    return exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length, { fan: b.fan || "tarix", kitob: kitobNomi(b) });
   }
   const all = b.mavzular.flatMap(m => m.savollar.map(q => [q, m]));
   const pairs = all.map(x => x[0]);
   const list = shuffle(all).slice(0, 30).map(([q, m]) => makeOptions(q, m, pairs));
-  exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length);
+  exam(b.sinf + "-sinf " + b.nom + " (mock)", list, list.length, { fan: b.fan || "tarix", kitob: kitobNomi(b) });
 }
 function variant(v) {
   if (VARIANTS.includes(v) && !ruxsat(v.fan || "tarix")) return fanYopiq(v.fan || "tarix");
   const closed = (v.yopiq || []).map(([text, options, correct, img, note]) => ({ text, options: options.map(o => o.replace(/^[A-F]\)\s*/, "")), correct, img, note }));
   const open = (v.ochiq || []).map(([text, answer]) => ({ text, answer }));
-  exam(v.nom, [...closed, ...open], v.daqiqa || 90);
+  exam(v.nom, [...closed, ...open], v.daqiqa || 90, { fan: v.fan || (VARIANTS.includes(v) ? "tarix" : fan), kitob: v.kitob || "" });
 }
-function exam(name, list, minutes) {
-  s = { name, list, fan, i: 0, given: [], checked: [], end: Date.now() + minutes * 60000 };
+function exam(name, list, minutes, meta) {
+  s = { name, list, fan, kitob: "", ...meta, i: 0, given: [], checked: [], end: Date.now() + minutes * 60000 };
   ask();
 }
 function picture(src) { if (!src) return null; const i = el("img", "pic"); i.src = src; return i; }
@@ -494,7 +496,9 @@ function finish() {
   data.best[s.name] = Math.max(pct, data.best[s.name] || 0);
   data.tests++; data.answered += s.list.length; data.correct += ok;
   // Kamida 10 ta savolga javob bergan odam "faol" hisoblanadi (taklif mukofoti uchun)
-  if (s.list.filter((q, i) => s.given[i] !== undefined && s.given[i] !== "").length >= 10) api("active");
+  const javob = s.list.filter((q, i) => s.given[i] !== undefined && s.given[i] !== "").length;
+  if (javob >= 10) api("active");
+  if (javob) api("result", { fan: s.fan, kitob: s.kitob, nom: s.name, ok, total: s.list.length });
   if (s.name === "Kunlik 5 savol") todayData().five = 1; else todayData().variant = 1;
   touch(ok);
   data.results.unshift({ nom: s.name, pct, day: today() }); data.results.splice(30); save();
@@ -760,6 +764,6 @@ async function gate() {
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js?v=8"></script>
+<script src="extra.js?v=9"></script>
 </body>
 </html>

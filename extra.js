@@ -164,6 +164,53 @@ function adminMocks() {
         btn("O'chirish", "", async () => { if (confirm(m.title + " va uning natijalari o'chirilsinmi?")) { await api("delete", { code: m.code }); adminMocks(); } }))))
       : [card(muted("Hali test yo'q."))]));
 }
+// ---------- Faollik statistikasi (admin) ----------
+const DAVR = [[1, "Bugun"], [7, "7 kun"], [30, "30 kun"], [0, "Hammasi"]];
+const foiz = (a, b) => b ? Math.round(a / b * 100) : 0;
+const fanNomi = id => (FANLAR.find(f => f[0] === id) || [id, "", id])[2];
+const vaqt = ms => new Date(ms).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+// Bitta qator: nom, foiz, chiziq va izoh
+function ulush(title, pct, note) {
+  const name = el("div", "row", el("span", "", title), el("b", "", pct + "%")), line = bar(pct);
+  name.style.display = "flex"; name.style.gap = "8px"; name.style.justifyContent = "space-between"; name.style.marginTop = "12px"; line.style.margin = "4px 0 2px"; line.style.height = "10px";
+  return el("div", "", name, line, note ? muted(note) : null);
+}
+const davrChips = (days, go) => { const row = el("div", "chips", ...DAVR.map(([d, n]) => btn(n, d === days ? "on" : "", () => go(d)))); row.style.flexWrap = "wrap"; return row; };
+const natija = x => "o'rtacha natija " + foiz(x.ok, x.total) + "%";
+function reportPage(days = 0) {
+  page(0, back(home), el("h1", "", "Faollik statistikasi"), davrChips(days, reportPage), later(el("div"), api("report", { days }), r => {
+    const tests = r.all.n || 0, books = r.books.reduce((a, x) => a + x.n, 0), found = el("div"), search = input("🔍 O'quvchi ismi yoki username");
+    search.type = "search"; let shown = 30;
+    const fio = u => ((u.fam || "") + " " + (u.ism || "")).trim() || u.name || "Ismsiz";
+    const draw = () => {
+      const q = search.value.trim().toLowerCase(), list = r.people.filter(u => !q || (fio(u) + " " + u.name + " " + u.username).toLowerCase().includes(q));
+      found.replaceChildren(...list.slice(0, shown).map((u, i) => item(i + 1 + ". " + fio(u), u.n + " ta test · " + natija(u) + " · " + vaqt(u.last), () => personPage(u.id, fio(u), days))),
+        ...(list.length > shown ? [btn("Yana ko'rsatish", "main wide", () => { shown += 30; draw(); })] : []),
+        ...(list.length ? [] : [card(muted("Bu davrda test ishlagan o'quvchi yo'q"))]));
+    };
+    search.oninput = () => { shown = 30; draw(); };
+    draw();
+    return [
+      card(el("b", "", "📈 Umumiy faollik"), muted("Jami " + r.users + " kishi · tanlangan davrda " + tests + " ta test ishlandi"),
+        ulush("Bugun kirganlar", foiz(r.today, r.users), r.today + " kishi"),
+        ulush("7 kunda kirganlar", foiz(r.week, r.users), r.week + " kishi"),
+        ulush("30 kunda kirganlar", foiz(r.month, r.users), r.month + " kishi"),
+        ulush("Test ishlaganlar (" + DAVR.find(d => d[0] === days)[1].toLowerCase() + ")", foiz(r.people.length, r.users), r.people.length + " kishi"),
+        tests ? muted("Umumiy " + natija(r.all)) : null),
+      card(el("b", "", "📚 Fanlar bo'yicha"), ...(r.fans.length ? r.fans.map(x => ulush(fanNomi(x.fan), foiz(x.n, tests), x.n + " ta test · " + x.users + " kishi · " + natija(x))) : [muted("Hali ma'lumot yo'q")])),
+      card(el("b", "", "📘 Darsliklar bo'yicha"), ...(r.books.length ? r.books.map(x => ulush(x.kitob + (x.kitob.includes(fanNomi(x.fan)) ? "" : " · " + fanNomi(x.fan)), foiz(x.n, books), x.n + " ta test · " + x.users + " kishi · " + natija(x))) : [muted("Hali ma'lumot yo'q")])),
+      el("h2", "", "👤 O'quvchilar"), search, found];
+  }));
+}
+function personPage(id, name, days) {
+  page(0, back(() => reportPage(days)), el("h1", "", name), davrChips(days, d => personPage(id, name, d)), later(el("div"), api("report", { id, days }), r => {
+    const n = r.fans.reduce((a, x) => a + x.n, 0);
+    if (!n) return [card(muted("Bu davrda test ishlamagan"))];
+    return [card(el("b", "", "Fanlar bo'yicha faolligi"), ...r.fans.map(x => ulush(fanNomi(x.fan), foiz(x.n, n), x.n + " ta test · " + natija(x)))),
+      el("h2", "", "Ishlagan testlari"), ...r.list.map(x => card(el("b", "", x.nom), muted(fanNomi(x.fan) + (x.kitob ? " · " + x.kitob : "")),
+        el("div", foiz(x.ok, x.total) >= 60 ? "ok" : "bad", foiz(x.ok, x.total) + "% · " + x.ok + "/" + x.total), muted(vaqt(x.ts))))];
+  }));
+}
 const STAT_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#7c3aed", "#dc2626", "#0891b2"];
 function percentCard(title, list, total) {
   return card(el("b", "", title), ...(list.length ? list.flatMap((x, i) => {

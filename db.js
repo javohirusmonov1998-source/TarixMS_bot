@@ -29,6 +29,7 @@ export class Db extends DurableObject {
       `essays(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, topic TEXT, body TEXT, total REAL, comment TEXT, by TEXT, ts INTEGER)`,
       `queue(id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT, body TEXT)`,
       `rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, fan TEXT, until INTEGER)`,
+      `results(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, fan TEXT, kitob TEXT, nom TEXT, ok INTEGER, total INTEGER, ts INTEGER)`,
       `links(id INTEGER PRIMARY KEY AUTOINCREMENT, dir TEXT, title TEXT, url TEXT)`,
       `drafts(id INTEGER PRIMARY KEY AUTOINCREMENT, chat INTEGER, msg INTEGER)`
     ].forEach(t => this.sql.exec("CREATE TABLE IF NOT EXISTS " + t));
@@ -120,6 +121,24 @@ export class Db extends DurableObject {
   userList() {
     return this.all("SELECT id,name,username,fam,ism,region,district,status,goal,seen,since,access,fans FROM users ORDER BY seen DESC LIMIT 3000")
       .map(u => ({ ...u, bonus: this.rewards(u.id), left: u.since ? Math.max(0, Math.ceil((u.since + TRIAL - Date.now()) / DAY)) : 3 }));
+  }
+  // ---------- Test natijalari va faollik statistikasi ----------
+  addResult(uid, r) { this.sql.exec("INSERT INTO results(uid,fan,kitob,nom,ok,total,ts) VALUES(?,?,?,?,?,?,?)", uid, r.fan, r.kitob, r.nom, r.ok, r.total, Date.now()); }
+  // days: 1 bugun, 7, 30; 0 - hamma vaqt. Kodli mock testlar ham qo'shiladi, admin hisoblanmaydi
+  report(admin, days, uid) {
+    const start = n => n ? dayNo() * DAY - 5 * 36e5 - (n - 1) * DAY : 0, from = start(days);
+    const all = `WITH x AS (SELECT uid,fan,kitob,nom,ok,total,ts FROM results
+      UNION ALL SELECT a.uid,m.fan,'',m.title || ' (kodli mock)',a.correct,a.total,a.ts FROM attempts a JOIN mocks m ON m.code=a.code WHERE a.ts IS NOT NULL),
+      r AS (SELECT x.* FROM x JOIN users u ON u.id=x.uid WHERE lower(u.username)<>lower(?) AND x.ts>=?) `;
+    const q = (sql, ...a) => this.all(all + sql, admin, from, ...a), sum = "COUNT(*) n, COUNT(DISTINCT uid) users, SUM(ok) ok, SUM(total) total";
+    const fans = w => q(`SELECT fan, ${sum} FROM r ${w} GROUP BY fan ORDER BY n DESC`, ...(w ? [uid] : []));
+    if (uid) return { fans: fans("WHERE uid=?"), list: q("SELECT fan,kitob,nom,ok,total,ts FROM r WHERE uid=? ORDER BY ts DESC LIMIT 200", uid) };
+    const count = n => this.one("SELECT COUNT(*) n FROM users WHERE lower(username)<>lower(?) AND seen>=?", admin, start(n)).n;
+    return {
+      users: count(0), today: count(1), week: count(7), month: count(30), all: q(`SELECT ${sum} FROM r`)[0], fans: fans(""),
+      books: q(`SELECT fan, kitob, ${sum} FROM r WHERE kitob<>'' GROUP BY fan, kitob ORDER BY n DESC`),
+      people: q("SELECT r.uid id, u.fam, u.ism, u.name, u.username, COUNT(*) n, SUM(r.ok) ok, SUM(r.total) total, MAX(r.ts) last FROM r JOIN users u ON u.id=r.uid GROUP BY r.uid ORDER BY n DESC LIMIT 1000")
+    };
   }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }
