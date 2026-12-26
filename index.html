@@ -603,13 +603,13 @@ function qaBook(b) {
 }
 
 // ---------- Premium (to'lov hali yoqilmagan) ----------
-// Narxlar (so'mda). 0 bo'lsa, "admindan so'rang" deb chiqadi
-const NARX = { bitta: 0, hammasi: 0 };
+// Narxlar (so'mda). hammasi: 0 bo'lsa, bu karta ko'rinmaydi
+const NARX = { bitta: 59000, hammasi: 0 };
 const som = n => n ? String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " so'm" : "Narxini admindan so'rang";
 function premium() {
   page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov"),
-    card(el("b", "", "📘 1 ta fan · 30 kun"), el("h2", "", som(NARX.bitta))),
-    card(el("b", "", "📚 Hamma fan · 30 kun"), el("h2", "", som(NARX.hammasi))),
+    card(el("b", "", "📘 1 ta fan · 30 kun"), el("h2", "", som(NARX.bitta)), muted("Tarix, Huquq yoki Tanqidiy fikrlash")),
+    NARX.hammasi ? card(el("b", "", "📚 Hamma fan · 30 kun"), el("h2", "", som(NARX.hammasi))) : null,
     card(el("b", "", "Qanday ishlaydi?"), muted("1. Adminga yozib, fanni tanlaysiz."), muted("2. To'lov qilib, chekni yuborasiz."), muted("3. Admin fanni 30 kunga ochadi."),
       btn("✈️ Adminga yozish", "main wide", () => link("https://t.me/" + ADMIN))),
     card(el("b", "", "🤝 Do'st taklif qiling"), muted("7 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)));
