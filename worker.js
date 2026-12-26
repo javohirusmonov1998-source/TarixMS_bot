@@ -227,6 +227,8 @@ export default {
       // Ochiq qoldirilgan: faqat shu worker manzilini o'z kaliti bilan Telegramga ulaydi
       if (!env.KALIT || !env.BOT_TOKEN) return new Response("BOT_TOKEN yoki KALIT yo'q", { status: 500 });
       const r = await api("setWebhook", { url: url.origin, secret_token: env.KALIT, allowed_updates: ["message", "callback_query"] });
+      // Bot menyu tugmasi ham yangi manzilni ochadi
+      if (env.APP_URL) r.menu = await api("setChatMenuButton", { menu_button: { type: "web_app", text: "Ilova", web_app: { url: env.APP_URL } } });
       return new Response(JSON.stringify(r));
     }
 
