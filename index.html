@@ -144,6 +144,12 @@ button{border-radius:8px}
 .spine b{font:700 27px Georgia,serif;color:#ffe9a8}.spine span{font-size:12px;font-weight:400}
 .spine small{margin-top:auto;font-size:10px;line-height:1.2;border-top:1px solid #ffffff66;padding-top:6px;width:100%}
 .spine.t1{background:#1d4f7c}.spine.t2{background:#6e2b3a}.spine.t3{background:#1f5a48}
+.javon3{display:grid;grid-template-columns:repeat(3,1fr);row-gap:14px;margin-top:10px}
+.jild{display:flex;flex-direction:column}
+.jild button{padding:0 6px;background:none;border-radius:0;border-bottom:12px solid #8a5a2b;box-shadow:0 8px 10px -7px #0007}
+.jild:nth-child(3n+1) button{border-bottom-left-radius:5px}.jild:nth-child(3n) button{border-bottom-right-radius:5px}
+.jild img{display:block;width:100%;aspect-ratio:2/3;border-radius:4px 8px 0 0;box-shadow:0 0 8px #0005}
+.jild span{font-size:12px;line-height:1.35;color:var(--muted);padding:6px 6px 0}
 .muqovalar{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .muqova{padding:0;background:none;border-radius:8px;overflow:hidden;box-shadow:0 8px 16px -6px #0008}.muqova img{display:block;width:100%;aspect-ratio:2/3}
 </style>
@@ -393,13 +399,27 @@ function books() {
   };
   const javon = (title, list, tone) => list.length ? [el("h2", "", title), el("div", "shelf", ...list.map((b, i) => spine(b, tone, i)))] : [];
   const rows = list => list.map(b => item(b.sinf + "-sinf · " + b.nom, tCount(b) || qCount(b) ? soni(b) : "Tayyorlanmoqda", () => openBook(b)));
+  // Tarix kitoblari muqovasi bilan javonda: 3 tadan qator
+  const muqovali = (b, key) => {
+    const x = el("div", "jild"), t = btn("", "", () => openBook(b)), i = el("img");
+    i.src = "img/muqova/" + key + ".jpg?v=1"; i.alt = b.sinf + "-sinf · " + b.nom; t.append(i);
+    x.append(t, el("span", "", b.mavzular.length + " mavzu"), el("span", "", tCount(b) || qCount(b) ? soni(b) : "tez orada"));
+    x.querySelectorAll("span")[1].style.paddingTop = "0";
+    return x;
+  };
   const all = shelf(), old = all.filter(b => fan === "tarix" && b.sinf === 6);
   const groups = fan === "tarix"
     ? [["O'zbekiston tarixi", all.filter(b => b.qism === "ozb"), "t1"], ["Jahon tarixi", all.filter(b => b.qism === "jahon"), "t2"]]
     : [[fanNom(), all, "t3"]];
   const stand = data.set.books === "javon";
-  const kitoblar = [
-    ...old.map(b => { const x = btn("", "tome", () => openBook(b)); x.append(el("b", "", "6"), el("div", "", el("strong", "", b.nom), el("span", "", "6-sinf · " + soni(b))), el("em", "", "›")); return x; }),
+  const tome = b => { const x = btn("", "tome", () => openBook(b)); x.append(el("b", "", "6"), el("div", "", el("strong", "", b.nom), el("span", "", "6-sinf · " + soni(b))), el("em", "", "›")); return x; };
+  let kitoblar;
+  if (fan === "tarix" && stand) {
+    // 6-sinf (Qadimgi dunyo) jahon tarixi qatorida birinchi turadi
+    const qator = (title, list) => list.length ? [el("h2", "", title), el("div", "javon3", ...list.map(b => muqovali(b, b.sinf === 6 ? "6" : (b.qism === "ozb" ? "o" : "j") + b.sinf)))] : [];
+    kitoblar = [...qator("O'zbekiston tarixi", groups[0][1]), ...qator("Jahon tarixi", [...old, ...groups[1][1]])];
+  } else kitoblar = [
+    ...old.map(tome),
     ...groups.flatMap(([title, list, tone]) => stand ? javon(title, list, tone) : list.length ? [el("h2", "", title), ...rows(list)] : [])
   ];
   body.append(item("🃏 Darslik kartochkalari", "Bilaman · Takrorlayman", qa), el("h2", "", "Imtihon variantlari"), item("🎓 Milliy sertifikat testlari", "Mock, qo'llanma, darslik bo'yicha", certificate),
