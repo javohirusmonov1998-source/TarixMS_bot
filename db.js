@@ -148,6 +148,15 @@ export class Db extends DurableObject {
       people: q("SELECT r.uid id, u.fam, u.ism, u.name, u.username, COUNT(*) n, SUM(r.ok) ok, SUM(r.total) total, MAX(r.ts) last FROM r JOIN users u ON u.id=r.uid GROUP BY r.uid ORDER BY n DESC LIMIT 1000")
     };
   }
+  // Eng ko'p yechilgan testlar (admin hisoblanmaydi); 10 daqiqa xotirada turadi
+  popular(admin, fan) {
+    this.pop = this.pop || {};
+    const c = this.pop[fan];
+    if (c && Date.now() - c.t < 6e5) return c.list;
+    const list = this.all("SELECT r.kitob, r.nom, COUNT(*) n FROM results r JOIN users u ON u.id=r.uid WHERE r.fan=? AND lower(u.username)<>lower(?) AND r.nom NOT LIKE 'Kun sinovi%' GROUP BY r.kitob, r.nom ORDER BY n DESC LIMIT 40", fan, admin);
+    this.pop[fan] = { t: Date.now(), list };
+    return list;
+  }
   setRemind(id, time) { this.sql.exec("UPDATE users SET remind=? WHERE id=?", time, id); }
   tested(id) { this.sql.exec("UPDATE users SET tested=1 WHERE id=?", id); }
 

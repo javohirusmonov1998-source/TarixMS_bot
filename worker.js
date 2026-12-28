@@ -120,6 +120,7 @@ async function handleApi(request, env) {
     case "submit": return reply(await db.submit(u.id, str(b.code, 20).toUpperCase(), b.answers));
     case "history": return reply({ list: await db.history(u.id) });
     case "rating": return reply(await db.rating(u.id, str(b.period, 8)));
+    case "popular": return reply({ list: await db.popular(String(env.ADMIN || "Usmonov_Javohirbek"), str(b.fan, 12)) });
     case "links": return reply({ list: await db.links(str(b.dir, 60)) });
     case "linkCounts": return reply({ list: await db.linkCounts(str(b.dir, 60)) });
     case "essays": return reply({ list: await db.myEssays(u.id) });

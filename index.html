@@ -35,6 +35,26 @@ body.dark{--bg:#121417;--card:#1e2227;--text:#f0f2f4;--muted:#9aa4af;--soft:colo
 body{margin:0;padding:14px 14px 110px;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
 body.big{zoom:1.15}
 h1{font-size:22px;margin:4px 0}h2{font-size:18px;margin:22px 0 4px}.muted{color:var(--muted);font-size:14px}
+.yumshoq{display:block;width:100%;text-align:left;border-radius:28px;padding:18px;margin-top:12px;color:var(--text)}
+.shaftoli{background:#ffe3cc}.siyoh{background:#e9e5ff}.moviy{background:#d5f1fc}
+body.dark .shaftoli{background:#46301f}body.dark .siyoh{background:#2e2a52}body.dark .moviy{background:#173a48}
+.qator,.tkarta{display:flex;align-items:center;gap:14px}.qator div,.tkarta div{flex:1}.yumshoq b,.yumshoq span,.yumshoq strong{display:block}
+.yumshoq b{font-size:18px}.yumshoq span{font-weight:400;font-size:14px;opacity:.75;margin-top:4px}.tkarta strong{font-size:14px;margin-top:12px;opacity:.85}
+.yumshoq em{font-style:normal;background:var(--card);border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.olov{display:block;width:40px;flex:none}.olov.katta{width:110px}.olov svg{display:block;width:100%}
+.seriya{display:flex;gap:24px;align-items:center;padding:6px 10px 14px}.seriya strong{font-size:72px;line-height:1}
+.maqsad{background:var(--card);border-radius:22px;padding:16px;display:flex;flex-wrap:wrap;justify-content:space-between}.maqsad em{font-style:normal;font-weight:700;color:#5a3fd6}body.dark .maqsad em{color:#b3a4ff}.maqsad .bar{width:100%;margin-top:10px}
+.mashhur{margin-bottom:14px}
+.nishonlar{font-size:14px;margin:12px 4px 0}
+.sarlavha{display:flex;align-items:center;justify-content:space-between;gap:10px}.sarlavha h2{margin:12px 0 0}
+.dumaloq{width:46px;height:46px;border-radius:50%;padding:0;background:var(--card);font-size:20px}.dumaloq:disabled{opacity:.35}
+.matn{background:none;color:#5a3fd6;font-weight:700;padding:12px 0 0}body.dark .matn{color:#b3a4ff}
+.taqvim{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px;text-align:center}
+.taqvim .hafta{font-size:13px;color:var(--muted);font-weight:700}
+.taqvim .kun{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:14px;border:2px solid transparent}
+.kun.qoldi{background:#ffe0dc;color:#8a241c}body.dark .kun.qoldi{background:#4a2522;color:#ffb4ab}
+.kun.faol{background:#f07a2b;color:#fff;font-weight:700}.kun.bugun{border:2px dashed #f07a2b;font-weight:700}
+.qora{width:100%;margin-top:14px;border-radius:22px;padding:18px;background:#17171c;color:#fff;font-weight:700;font-size:17px}body.dark .qora{background:#f2f2f4;color:#17171c}
 .card{background:var(--card);border-radius:18px;padding:16px;margin-top:12px}
 .hero{background:var(--accent);color:#fff}.hero .muted{color:#fffc}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
@@ -163,6 +183,7 @@ button{border-radius:8px}
 <script src="huquq.js"></script>
 <script src="tanqidiy.js?v=2"></script>
 <script src="sozlama.js"></script>
+<script src="seriya.js?v=1"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -209,6 +230,7 @@ function touch(xp) {
   const before = level();
   if (data.day !== today()) { data.streak = data.day === yesterday() ? data.streak + 1 : 1; data.day = today(); }
   data.longest = Math.max(data.longest, data.streak);
+  faolKunlar()[today()] = 1;
   data.xp += xp; todayData().xp += xp; save();
   if (level() > before) toast("🎉 Yangi daraja: " + LEVELS[level()][1]);
 }
@@ -337,7 +359,7 @@ function home() {
   const mockBtn = btn("", "daily second", mocks);
   mockBtn.append(el("i", "", "📝"), el("div", "", el("b", "", "Mock testlar"), el("span", "", "Kod bilan · sertifikat")), el("em", "", "›"));
   const essayBtn = fan === "onatili" ? btn("✍️ Esse tekshirish", "opt wide", essay) : null;
-  page(0, who, banner, el("h2", "", "Yo'nalishni tanlang"), tiles, quote(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
+  page(0, who, banner, el("h2", "", "Yo'nalishni tanlang"), tiles, quote(), seriyaKarta(), mashhurBlok(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
     isAdmin() ? item("👥 Foydalanuvchilar", "Bloklash va ochib berish", usersPage) : null,
     isAdmin() ? item("💰 Narxlar", "Har bir fan narxini belgilash", () => narxPage()) : null,
@@ -645,7 +667,7 @@ function exams() {
   page(2, el("h1", "", "Sinov"), fanChips(exams),
     first ? el("div", "card hero", el("b", "", "⭐ Tavsiya: " + first.nom), muted(info(first)), btn("Boshlash", "white", () => variant(first))) : null,
     el("h2", "", "Milliy sertifikat variantlari"),
-    ...(vars.length ? vars.map(v => item(v.nom, info(v), () => variant(v))) : [item("Variantlar tayyorlanmoqda", "Tez orada")]),
+    mashhurBlok(), ...(vars.length ? vars.map((v, i) => testKarta(i, v.nom, info(v), 0, () => variant(v))) : [item("Variantlar tayyorlanmoqda", "Tez orada")]),
     el("h2", "", "Yaqin sinovlar"),
     card(left !== null && left >= 0 ? el("b", "", "📆 Imtihongacha " + left + " kun") : el("b", "", "Rejalashtirilgan test yo'q"), muted("Yangi testlar kanalda e'lon qilinadi."),
       btn("Imtihon sanasini belgilash", "white main", () => { tab = "Sozlamalar"; profile(); })),
@@ -784,6 +806,7 @@ function awardsTab(again) {
   return [card(el("h1", "", (i + 1) + "-daraja: " + LEVELS[i][1]), muted(next ? next[1] + "gacha " + (next[0] - data.xp) + " ball" : "Eng yuqori daraja"),
       bar(next ? (data.xp - LEVELS[i][0]) / (next[0] - LEVELS[i][0]) * 100 : 100),
       el("div", "three", ...[[data.xp, "ball"], [streakNow(), "seriya"], [data.longest, "eng uzun"]].map(([v, l]) => el("div", "", el("b", "", String(v)), el("span", "", l))))),
+    seriyaKarta(),
     card(el("b", "", "Qahramoningiz"), el("div", "seg", ...[["👦", "O'g'il bola"], ["👧", "Qiz bola"]].map(([v, l]) => btn(v + " " + l, data.set.hero === v ? "on" : "", () => { data.set.hero = v; save(); again(); })))),
     el("h2", "", "Xazina · " + ITEMS.filter(it => stars(it)).length + "/" + ITEMS.length),
     ...ITEMS.map(it => {

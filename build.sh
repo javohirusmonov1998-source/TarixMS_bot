@@ -2,7 +2,7 @@
 # Ilova fayllarini Cloudflare uchun public/app ichiga yig'adi (server kodi kirmaydi)
 set -e
 rm -rf public && mkdir -p public/app
-cp index.html savollar.js tarix6.js tarix7_11.js variant1.js huquq.js tanqidiy.js sozlama.js extra.js public/app/
+cp index.html savollar.js tarix6.js tarix7_11.js variant1.js huquq.js tanqidiy.js sozlama.js seriya.js extra.js public/app/
 cp -r img pdf public/app/
 # Cloudflare bitta fayl uchun 25 MB dan kattasini qabul qilmaydi
 find public -type f -size +25M -print -delete

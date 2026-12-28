@@ -20,7 +20,7 @@ jobs:
       - name: Ilova yangi manzilda ochilishini tekshirish
         run: |
           B=https://holy-field-cdbd.javohirusmonov1998.workers.dev
-          for f in app/ app/index.html app/extra.js app/tanqidiy.js app/tarix7_11.js app/pdf-royxat.json app/img/kitob/tf1.jpg app/img/muqova/6.jpg app/img/muqova/j11.jpg; do
+          for f in app/ app/index.html app/extra.js app/seriya.js app/tanqidiy.js app/tarix7_11.js app/pdf-royxat.json app/img/kitob/tf1.jpg app/img/muqova/6.jpg app/img/muqova/j11.jpg; do
             curl -sSfL --retry 5 --retry-all-errors -o /dev/null -w "%{http_code} %{size_download} $f\n" "$B/$f"
           done
           F=$(cd pdf && find . -iname '*.pdf' | head -1 | cut -c3-)
