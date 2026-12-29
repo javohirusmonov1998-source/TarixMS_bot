@@ -5,6 +5,8 @@ keep_vars = true
 
 [vars]
 APP_URL = "https://holy-field-cdbd.javohirusmonov1998.workers.dev/app/"
+# Umumiy botda qolgan fanlar (huquq va ona tili alohida botlarda)
+FANLAR = "tarix,tanqidiy"
 
 # Ilova fayllari (bepul va cheklanmagan trafik). Manzili: .../app/
 [assets]

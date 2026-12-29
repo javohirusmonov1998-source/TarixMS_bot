@@ -184,7 +184,7 @@ button{border-radius:8px}
 <script src="tanqidiy.js?v=2"></script>
 <script src="sozlama.js"></script>
 <script src="seriya.js?v=1"></script>
-<script src="ustoz.js?v=2"></script>
+<script src="ustoz.js?v=3"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -274,6 +274,8 @@ const footer = () => el("div", "muted foot", "Tarixchi Usmonov · Muallif: " + A
 
 const FANLAR = [["tarix", "📜", "Tarix"], ["huquq", "⚖️", "Huquq"], ["tanqidiy", "🧠", "Tanqidiy fikrlash"], ["onatili", "✍️", "Ona tili va adabiyot"]];
 let fan = "tarix";
+// Alohida ochiladigan (obuna, narx) fanlar
+const PULLIK = FANLAR;
 // Ochiq fanlar (serverdan keladi): null bo'lsa hammasi ochiq
 let allowed = null;
 const ruxsat = id => !allowed || allowed.includes(id);
@@ -743,7 +745,7 @@ function qaBook(b) {
 // Har bir fanning 30 kunlik narxi (so'mda). Admin o'zgartiradi, server /tekshir javobida yuboradi. 0 — hali belgilanmagan
 let NARX = { tarix: 59000, huquq: 0, tanqidiy: 99000, onatili: 0 };
 const som = n => n ? String(n).replace(/\B(?=(\d{3})+$)/g, " ") + " so'm" : "Narxi keyinroq e'lon qilinadi";
-const narxlar = () => FANLAR.map(([id, i, n]) => card(el("b", "", i + " " + n + " · 30 kun"), el("h2", "", som(NARX[id]))));
+const narxlar = () => PULLIK.map(([id, i, n]) => card(el("b", "", i + " " + n + " · 30 kun"), el("h2", "", som(NARX[id]))));
 function premium() {
   page(4, btn("← Orqaga", "", home), el("h1", "", "To'lov"), ...narxlar(),
     isAdmin() ? btn("✏️ Narxlarni o'zgartirish", "main wide", narxPage) : null,
@@ -762,10 +764,10 @@ async function postPage(fan = "tarix") {
     if (yangi.length > 3) return toast("3 tagacha. Avval bittasini olib tashlang");
     saqla(p.on, yangi);
   };
-  const nomlar = [["tarix", "🏛 Tarix"], ["huquq", "⚖️ Huquq"], ["tanqidiy", "🧠 Tanqidiy fikrlash"]];
+  const nomlar = [["tarix", "🏛 Tarix"], ["huquq", "⚖️ Huquq"], ["tanqidiy", "🧠 Tanqidiy fikrlash"]].filter(n => FANLAR.some(f => f[0] === n[0]));
   const kanal = input("@kanal_nomi", p.kanal);
   page(0, back(home), el("h1", "", "📢 Kanalga avtopost"), muted("Har fanning viktorinasi o'z kanaliga tushadi. Botga tugmali post har kanalda kuniga bir marta chiqadi."),
-    muted("Uchala fanni ham yoqish mumkin. Har birini ustiga bosib, alohida yoqing."),
+    muted("Har bir fanni ustiga bosib, alohida yoqing."),
     ...nomlar.map(([id, n]) => btn(n + " — " + ((p.yoqilgan || {})[id] ? "✅ yoqilgan" : "⏸ o'chiq"), id === fan ? "main wide" : "opt wide", () => postPage(id))),
     el("h2", "", nomlar.find(x => x[0] === fan)[1]),
     card(el("b", "", p.on ? "✅ Yoqilgan · har kuni " + vaqtlar(p.soatlar) : "⏸ O'chirilgan"),
@@ -780,7 +782,7 @@ async function postPage(fan = "tarix") {
 }
 function narxPage() {
   page(4, back(premium), el("h1", "", "Narxlar"), muted("30 kunlik narx, so'mda. Bo'sh qoldirsangiz: «keyinroq e'lon qilinadi»."),
-    ...FANLAR.map(([id, i, n]) => {
+    ...PULLIK.map(([id, i, n]) => {
       const x = input("Masalan: 59000", NARX[id] || ""); x.inputMode = "numeric";
       return card(el("b", "", i + " " + n), x, btn("Saqlash", "main wide", async () => {
         const sum = Number(x.value.replace(/\s/g, ""));
@@ -940,6 +942,6 @@ async function gate() {
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js?v=11"></script>
+<script src="extra.js?v=12"></script>
 </body>
 </html>

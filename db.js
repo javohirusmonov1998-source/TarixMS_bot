@@ -87,7 +87,10 @@ export class Db extends DurableObject {
     // Admin ochgan fanlar ham, taklif mukofoti ham qo'shiladi; bepul muddatda (admin tanlamagan bo'lsa) hammasi
     const timed = this.rewards(id);
     if (!u.fans && !timed.some(r => r.src === "admin") && Date.now() - u.since <= TRIAL) return null;
-    return [...new Set([...u.fans.split(",").filter(Boolean), ...timed.map(r => r.fan)])];
+    const ochiq = new Set([...u.fans.split(",").filter(Boolean), ...timed.map(r => r.fan)]);
+    // Umumiy botda tanqidiy fikrlash tarix obunasiga qo'shib beriladi
+    if (!this.env.FAN && ochiq.has("tarix")) ochiq.add("tanqidiy");
+    return [...ochiq];
   }
   setFans(id, fans) { this.sql.exec("UPDATE users SET fans=?, access=CASE WHEN access='open' THEN '' ELSE access END WHERE id=?", fans.join(","), id); }
   setAccess(id, access) { this.sql.exec("UPDATE users SET access=? WHERE id=?", access, id); }

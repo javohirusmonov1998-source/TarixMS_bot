@@ -237,7 +237,7 @@ function usersPage() {
       u.access = access; draw(); toast("Saqlandi ✅");
     };
     // Har bir o'quvchiga fanlar alohida ochiladi
-    const opened = u => u.access === "open" ? FANLAR.map(f => f[0]) : String(u.fans || "").split(",").filter(Boolean);
+    const opened = u => u.access === "open" ? PULLIK.map(f => f[0]) : String(u.fans || "").split(",").filter(Boolean);
     const toggle = async (u, id, nom) => {
       const list = opened(u).filter(f => f !== id);
       if (!confirm(fio(u) + ": " + nom + " yopilsinmi?")) return;
@@ -256,12 +256,12 @@ function usersPage() {
       u.bonus = x.bonus; draw(); toast("Saqlandi ✅");
     };
     const wrap = kids => { const row = el("div", "chips", ...kids); row.style.flexWrap = "wrap"; return row; };
-    const fanRow = u => wrap(FANLAR.map(([id, , nom]) => {
+    const fanRow = u => wrap(PULLIK.map(([id, , nom]) => {
       const w = timed(u, id), forever = opened(u).includes(id);
       if (forever) return btn("✅ " + nom, "on", () => toggle(u, id, nom));
       return w ? btn("✅ " + nom + " · " + sana(w.until), "on", () => month(u, id, nom, true)) : btn("➕ " + nom, "", () => month(u, id, nom));
     }));
-    const extend = u => u.bonus.length ? wrap(FANLAR.filter(f => timed(u, f[0]) && !opened(u).includes(f[0]))
+    const extend = u => u.bonus.length ? wrap(PULLIK.filter(f => timed(u, f[0]) && !opened(u).includes(f[0]))
       .map(([id, , nom]) => btn("🔁 " + nom + " +30 kun", "", () => month(u, id, nom)))) : null;
     const label = u => holat(u) !== "ochiq" ? HOLAT[holat(u)] + (holat(u) === "sinov" ? " · " + u.left + " kun qoldi" : "")
       : u.access === "open" ? "✅ Hamma fan ochiq"
@@ -414,7 +414,7 @@ function inviteCard(r, done) {
     if (me) Object.assign(me, x.ref);
     toast("Ochildi ✅"); done();
   };
-  const chips = el("div", "chips", ...FANLAR.map(([id, icon, nom]) => btn(icon + " " + nom, "", () => claim(id, nom))));
+  const chips = el("div", "chips", ...PULLIK.map(([id, icon, nom]) => btn(icon + " " + nom, "", () => claim(id, nom))));
   chips.style.flexWrap = "wrap";
   return card(el("b", "", "🤝 " + r.need + " ta do'st = 1 fan " + r.days + " kun bepul"),
     muted("Do'stingiz havolangiz orqali birinchi marta kirib, bitta testda kamida 10 ta savolga javob bersa, hisobga o'tadi."),

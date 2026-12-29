@@ -7,7 +7,7 @@ export const FANLAR = {
   tanqidiy: { kanal: "@tanqidiy_test", belgi: "🧠", tugma: "🧠 Tanqidiy fikrlash testlari", matn: "Tanqidiy fikrlashdan koʻproq testlarni botda yeching: mavzulashgan testlar va reyting." }
 };
 // Alohida fan botida (env.FAN) faqat o'sha fan
-export const fanlar = env => Object.keys(FANLAR).filter(f => !env.FAN || f === env.FAN);
+export const fanlar = env => Object.keys(FANLAR).filter(f => env.FAN ? f === env.FAN : !env.FANLAR || env.FANLAR.split(",").includes(f));
 const tg = async (env, method, body) => (await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/" + method,
   { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
 const fayl = async (env, yol) => (await env.ASSETS.fetch("https://assets.local/app/quiz/" + yol)).json();
