@@ -51,6 +51,7 @@ APP_URL = "https://tanqidiy-usmonov.javohirusmonov1998.workers.dev/app/"
 FAN = "tanqidiy"
 BOT_LINK = "https://t.me/Tanqidiy_fikrlashbot"
 KANAL = "@tanqidiy_test"
+QOSHIMCHA_KANAL = "@TARIXCHI_USMONOV,@HUQUQCHI_USMONOV"
 
 [[env.tanqidiy.durable_objects.bindings]]
 name = "DB"

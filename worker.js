@@ -272,8 +272,8 @@ export default {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
     })).json();
 
-    // Majburiy kanallar: KANAL va (bo'lsa) QOSHIMCHA_KANAL. Hammasiga a'zo bo'lish shart.
-    const kanallar = [env.KANAL, env.QOSHIMCHA_KANAL].filter(Boolean);
+    // Majburiy kanallar: KANAL va (bo'lsa) QOSHIMCHA_KANAL (vergul bilan bir nechta). Hammasiga a'zo bo'lish shart.
+    const kanallar = [env.KANAL, ...(env.QOSHIMCHA_KANAL || "").split(",")].map(k => (k || "").trim()).filter(Boolean);
     const azo = async (kanal, id) => {
       const r = await api("getChatMember", { chat_id: kanal, user_id: id });
       if (!r.ok) return false; // bot kanalda admin bo'lmasa ham shu yerga tushadi
