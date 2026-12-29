@@ -269,6 +269,17 @@ export class Db extends DurableObject {
   delLink(id) { this.sql.exec("DELETE FROM links WHERE id=?", id); }
 
   // ---------- Esse ----------
+  // AI ustoz: kunlik savol limiti (Toshkent vaqti)
+  ustozOl(id, limit) {
+    const kun = local().toISOString().slice(0, 10), k = "ustoz:" + id, [d, n] = this.get(k).split("|");
+    const soni = d === kun ? Number(n) : 0;
+    if (soni >= limit) return false;
+    this.put(k, kun + "|" + (soni + 1)); return true;
+  }
+  ustozQaytar(id) {
+    const k = "ustoz:" + id, [d, n] = this.get(k).split("|");
+    if (d) this.put(k, d + "|" + Math.max(0, Number(n) - 1));
+  }
   essayCount(id) { return this.one("SELECT COUNT(*) n FROM essays WHERE uid=? AND ts>?", id, Date.now() - DAY).n; }
   addEssay(id, topic, body, total, comment, by) {
     this.sql.exec("INSERT INTO essays(uid,topic,body,total,comment,by,ts) VALUES(?,?,?,?,?,?,?)", id, topic, body, total, comment, by, Date.now());

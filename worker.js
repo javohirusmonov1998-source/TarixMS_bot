@@ -3,6 +3,7 @@
 // Ixtiyoriy: AI_KEY (Secret, Gemini API kaliti) - bo'lmasa esse ustozga yuboriladi; ADMIN (Text, username)
 import { Db } from "./db.js";
 import { baho, soz } from "./esse.js";
+import { ustozJavob } from "./ai.js";
 import { autopost, yubor, yozaOladi, postKanal, FANLAR } from "./post.js";
 export { Db };
 const enc = new TextEncoder();
@@ -124,6 +125,21 @@ async function handleApi(request, env) {
     case "popular": return reply({ list: await db.popular(String(env.ADMIN || "Usmonov_Javohirbek"), str(b.fan, 12)) });
     case "links": return reply({ list: await db.links(str(b.dir, 60)) });
     case "linkCounts": return reply({ list: await db.linkCounts(str(b.dir, 60)) });
+    case "ustoz": {
+      const fan = ["tarix", "huquq", "tanqidiy"].includes(b.fan) ? b.fan : "";
+      const savol = str(b.savol, 700);
+      if (!fan || !savol) return reply({ xato: "Savol yozing" });
+      if (fans && !fans.includes(fan)) return reply({ xato: "Bu fan sizga ochilmagan" });
+      if (!env.AI_KEY) return reply({ xato: "AI ustoz hali ulanmagan" });
+      if (!(await db.ustozOl(u.id, admin ? 200 : 10))) return reply({ xato: "Bugungi savollar tugadi. Ertaga yana so'rang." });
+      const oldin = (Array.isArray(b.oldin) ? b.oldin : []).slice(-6).map(x => ({ r: x && x.r === "a" ? "a" : "u", t: str(x && x.t, 1500) })).filter(x => x.t);
+      try { return reply({ javob: await ustozJavob(env, fan, savol, oldin, str(b.baza, 4000)) }); }
+      catch (e) {
+        await db.ustozQaytar(u.id);
+        const band = e.status === 429 || e.status >= 500;
+        return reply({ xato: admin ? "AI xatosi: " + String(e.message).slice(0, 200) : band ? "Ustoz hozir band. Birozdan keyin urinib ko'ring." : "AI ustoz vaqtincha ishlamayapti" });
+      }
+    }
     case "essays": return reply({ list: await db.myEssays(u.id) });
     case "essay": {
       if (fans && !fans.includes("onatili")) return reply({ xato: "Ona tili fani sizga ochilmagan" });

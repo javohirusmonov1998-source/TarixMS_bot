@@ -184,6 +184,7 @@ button{border-radius:8px}
 <script src="tanqidiy.js?v=2"></script>
 <script src="sozlama.js"></script>
 <script src="seriya.js?v=1"></script>
+<script src="ustoz.js?v=1"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -359,7 +360,7 @@ function home() {
   const mockBtn = btn("", "daily second", mocks);
   mockBtn.append(el("i", "", "📝"), el("div", "", el("b", "", "Mock testlar"), el("span", "", "Kod bilan · sertifikat")), el("em", "", "›"));
   const essayBtn = fan === "onatili" ? btn("✍️ Esse tekshirish", "opt wide", essay) : null;
-  page(0, who, banner, el("h2", "", "Yo'nalishni tanlang"), tiles, quote(), seriyaKarta(), mashhurBlok(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
+  page(0, who, banner, el("h2", "", "Yo'nalishni tanlang"), tiles, quote(), seriyaKarta(), mashhurBlok(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, USTOZ_FANLAR.includes(fan) ? aiKarta() : null, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
     isAdmin() ? item("👥 Foydalanuvchilar", "Bloklash va ochib berish", usersPage) : null,
     isAdmin() ? item("📢 Kanalga avtopost", "Har kuni viktorina", () => postPage()) : null,
@@ -939,6 +940,6 @@ async function gate() {
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>
-<script src="extra.js?v=10"></script>
+<script src="extra.js?v=11"></script>
 </body>
 </html>
