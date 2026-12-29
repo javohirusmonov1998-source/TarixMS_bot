@@ -5,7 +5,7 @@ const tg = async (env, method, body) => (await fetch("https://api.telegram.org/b
   { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
 const fayl = async (env, nom) => (await env.ASSETS.fetch("https://assets.local/app/quiz/" + nom)).json();
 
-export async function yubor(env, chat, tartib) {
+export async function yubor(env, chat, tartib, reklama = true) {
   const soni = await fayl(env, "soni.json");
   // Katta qadam: savollar aralash keladi va hammasi tugamaguncha takrorlanmaydi
   let qadam = 7919;
@@ -20,6 +20,7 @@ export async function yubor(env, chat, tartib) {
     type: "quiz", correct_option_ids: [v.findIndex(x => x.togri)], is_anonymous: true, ...(izoh ? { explanation: izoh } : {})
   });
   if (!r.ok) return r.description || "Viktorina yuborilmadi";
+  if (!reklama) return "";
   const s = await tg(env, "sendMessage", {
     chat_id: chat, text: "📚 Har kuni yangi savol!\n\nKoʻproq testlarni botda yeching: mavzulashgan testlar, mock testlar va reyting.\n\n✍️ Muallif: Javohir Usmonov",
     reply_markup: { inline_keyboard: [[{ text: "📚 Testlarni yechish", url: BOT_LINK }]] }
@@ -35,12 +36,12 @@ export async function huquqBor(env) {
   } catch (e) { return false; }
 }
 
-// Har soatda chaqiriladi; belgilangan soatda kuniga bir marta yuboradi (Toshkent, UTC+5)
+// Har soatda chaqiriladi; tanlangan soatlarda yuboradi (Toshkent, UTC+5)
 export async function autopost(env, db, now = Date.now()) {
   const t = new Date(now + 5 * 36e5), kun = t.toISOString().slice(0, 10), soat = t.getUTCHours();
-  const tartib = await db.postNavbat(kun, soat);
-  if (tartib === null) return;
+  const n = await db.postNavbat(kun, soat);
+  if (!n) return;
   let xato;
-  try { xato = await yubor(env, postKanal(env), tartib); } catch (e) { xato = String(e.message || e); }
+  try { xato = await yubor(env, postKanal(env), n.tartib, n.reklama); } catch (e) { xato = String(e.message || e); }
   await db.postXato(xato);
 }

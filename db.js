@@ -132,15 +132,17 @@ export class Db extends DurableObject {
   // ---------- Kanalga avtopost ----------
   get(k) { const r = this.all("SELECT v FROM settings WHERE k=?", k)[0]; return r ? r.v : ""; }
   put(k, v) { this.sql.exec("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", k, String(v)); }
-  post() { return { on: this.get("post:on") === "1", soat: Number(this.get("post:soat") || 18), kun: this.get("post:kun"), xato: this.get("post:xato") }; }
-  setPost(on, soat) { this.put("post:on", on ? 1 : 0); this.put("post:soat", soat); }
+  post() { return { on: this.get("post:on") === "1", soatlar: (this.get("post:soatlar") || "9,14,20").split(",").map(Number), xato: this.get("post:xato") }; }
+  setPost(on, soatlar) { this.put("post:on", on ? 1 : 0); this.put("post:soatlar", soatlar.join(",")); }
   postTartib() { const n = Number(this.get("post:soni") || 0) + 1; this.put("post:soni", n); return n; }
-  // Vaqti kelgan bo'lsa navbat raqamini beradi va bugunni belgilaydi (ikki marta ketmaydi)
+  // Belgilangan soat bo'lsa navbat raqamini beradi (har soatga bir marta); taklif posti kuniga bir marta
   postNavbat(kun, soat) {
-    const p = this.post();
-    if (!p.on || p.kun === kun || soat < p.soat || soat > p.soat + 2) return null;
-    this.put("post:kun", kun);
-    return this.postTartib();
+    const p = this.post(), vaqt = kun + ":" + soat;
+    if (!p.on || !p.soatlar.includes(soat) || this.get("post:kun") === vaqt) return null;
+    this.put("post:kun", vaqt);
+    const reklama = this.get("post:reklama") !== kun;
+    this.put("post:reklama", kun);
+    return { tartib: this.postTartib(), reklama };
   }
   postXato(x) { this.put("post:xato", x); }
   setNarx(fan, sum) { this.sql.exec("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", "narx:" + fan, String(sum)); }

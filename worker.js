@@ -154,10 +154,10 @@ async function handleApi(request, env) {
   switch (b.act) {
     case "post": {
       if (b.on !== undefined) {
-        const soat = parseInt(b.soat);
-        if (!(soat >= 6 && soat <= 22)) return reply({ xato: "Soat 6 dan 22 gacha" });
+        const soatlar = [...new Set((Array.isArray(b.soatlar) ? b.soatlar : []).map(Number))].sort((x, y) => x - y);
+        if (!soatlar.length || soatlar.length > 3 || !soatlar.every(h => Number.isInteger(h) && h >= 6 && h <= 22)) return reply({ xato: "1 tadan 3 tagacha soat tanlang" });
         if (b.on && !(await huquqBor(env))) return reply({ xato: "Avval botni " + postKanal(env) + " kanaliga admin qiling (xabar yozish huquqi bilan)" });
-        await db.setPost(!!b.on, soat);
+        await db.setPost(!!b.on, soatlar);
       }
       return reply({ ...(await db.post()), kanal: postKanal(env), huquq: await huquqBor(env) });
     }

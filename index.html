@@ -753,15 +753,22 @@ function premium() {
 async function postPage() {
   const p = await api("post");
   if (p.xato && p.kanal === undefined) return toast(p.xato);
-  const saqla = async (on, soat) => { const r = await api("post", { on, soat }); if (r.xato && r.kanal === undefined) return toast(r.xato); toast(r.on ? "Yoqildi: har kuni " + r.soat + ":00" : "Avtopost o'chiq"); postPage(); };
-  page(0, back(home), el("h1", "", "📢 Kanalga avtopost"), muted(p.kanal + " kanaliga har kuni bitta tarix viktorinasi va botga tugmali post tashlanadi."),
-    card(el("b", "", p.on ? "✅ Yoqilgan · har kuni " + p.soat + ":00" : "⏸ O'chirilgan"),
+  const vaqtlar = list => list.map(h => h + ":00").join(", ");
+  const saqla = async (on, soatlar) => { const r = await api("post", { on, soatlar }); if (r.xato && r.kanal === undefined) return toast(r.xato); toast(r.on ? "Yoqildi: " + vaqtlar(r.soatlar) : "Saqlandi. Avtopost o'chiq"); postPage(); };
+  const tanla = h => {
+    const bor = p.soatlar.includes(h), yangi = bor ? p.soatlar.filter(x => x !== h) : [...p.soatlar, h];
+    if (!yangi.length) return toast("Kamida bitta soat qolsin");
+    if (yangi.length > 3) return toast("3 tagacha. Avval bittasini olib tashlang");
+    saqla(p.on, yangi);
+  };
+  page(0, back(home), el("h1", "", "📢 Kanalga avtopost"), muted(p.kanal + " kanaliga tanlangan soatlarda tarix viktorinasi tashlanadi. Botga tugmali post kuniga bir marta chiqadi."),
+    card(el("b", "", p.on ? "✅ Yoqilgan · har kuni " + vaqtlar(p.soatlar) : "⏸ O'chirilgan"),
       muted(p.huquq ? "Bot kanalga yozish huquqiga ega." : "⚠️ Botni kanalga admin qiling va «Xabar yozish» huquqini bering."),
       p.xato ? muted("Oxirgi xato: " + p.xato) : null),
     btn("👀 Menga namuna yuborish", "main wide", async () => { const r = await api("postSinov"); toast(r.xato || "Namuna botdagi chatingizga yuborildi"); }),
-    el("h2", "", "Qaysi soatda?"),
-    ...[9, 12, 18, 20].map(h => btn(h + ":00" + (p.on && p.soat === h ? " ✓" : ""), "opt wide", () => saqla(true, h))),
-    p.on ? btn("O'chirish", "opt wide", () => saqla(false, p.soat)) : null);
+    el("h2", "", "Soatlar (3 tagacha)"),
+    ...[8, 9, 12, 14, 16, 18, 20, 21].map(h => btn(h + ":00" + (p.soatlar.includes(h) ? " ✓" : ""), "opt wide", () => tanla(h))),
+    btn(p.on ? "⏸ O'chirish" : "▶️ Yoqish", "main wide", () => saqla(!p.on, p.soatlar)));
 }
 function narxPage() {
   page(4, back(premium), el("h1", "", "Narxlar"), muted("30 kunlik narx, so'mda. Bo'sh qoldirsangiz: «keyinroq e'lon qilinadi»."),
