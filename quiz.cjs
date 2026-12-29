@@ -11,7 +11,8 @@ for (const [fan, mavzular] of Object.entries({ tarix, huquq, tanqidiy })) {
   const all = [], bor = new Set();
   for (const [manba, m] of mavzular) for (const t of m.testlar || []) {
     const [q, v, j] = t, izoh = t[4] || t[3] || "", kalit = q + v.join("|");
-    if (q.length > 230 || v.length < 2 || v.some(x => !x || x.length > 100) || new Set(v).size !== v.length || !(j >= 0 && j < v.length) || bor.has(kalit)) continue;
+    // Rasmli (diagramma) savol viktorinada rasmsiz tushunarsiz
+    if (/\.(png|jpe?g|webp|svg)$/i.test(t[3] || "") || q.length > 230 || v.length < 2 || v.some(x => !x || x.length > 100) || new Set(v).size !== v.length || !(j >= 0 && j < v.length) || bor.has(kalit)) continue;
     bor.add(kalit); all.push([manba, q, v, j, String(izoh).slice(0, 200)]);
   }
   const dir = "public/app/quiz/" + fan;

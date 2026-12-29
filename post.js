@@ -1,5 +1,5 @@
 // Har fanning o'z kanaliga viktorina va botga taklif posti
-const BOT_LINK = "https://t.me/Usmonov_Sertifikatbot";
+const BOT_LINK = "https://t.me/TarixMilliySertifikat_testbot";
 export const FANLAR = {
   tarix: { kanal: "@TARIXCHI_USMONOV", belgi: "🏛", tugmalar: [["📚 Tarix milliy sertifikat testlari", BOT_LINK], ["🗓 Yilni top testlari", "https://t.me/Yilni_topbot"]],
     qoshimcha: "\n\n🗓 Amaldagi 11 ta darslik boʻyicha Yil/Asr, Atamalar, Islohotlar, Kashfiyotlar va Poytaxtlar haqidagi testlar endi bitta platformada: @Yilni_topbot" },
