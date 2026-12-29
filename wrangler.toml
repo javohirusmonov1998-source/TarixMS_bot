@@ -26,3 +26,44 @@ new_sqlite_classes = ["Db"]
 # Har soatda eslatmalarni tekshiradi
 [triggers]
 crons = ["0 * * * *"]
+
+# ---------- Alohida bot: @Huquq_Mockbot ----------
+[env.huquq]
+name = "huquq-usmonov"
+
+[env.huquq.vars]
+APP_URL = "https://huquq-usmonov.javohirusmonov1998.workers.dev/app/"
+FAN = "huquq"
+BOT_LINK = "https://t.me/Huquq_Mockbot"
+KANAL = "@HUQUQCHI_USMONOV"
+
+[[env.huquq.durable_objects.bindings]]
+name = "DB"
+class_name = "Db"
+
+# ---------- Alohida bot: @Tanqidiy_fikrlashbot ----------
+[env.tanqidiy]
+name = "tanqidiy-usmonov"
+
+[env.tanqidiy.vars]
+APP_URL = "https://tanqidiy-usmonov.javohirusmonov1998.workers.dev/app/"
+FAN = "tanqidiy"
+BOT_LINK = "https://t.me/Tanqidiy_fikrlashbot"
+KANAL = "@tanqidiy_test"
+
+[[env.tanqidiy.durable_objects.bindings]]
+name = "DB"
+class_name = "Db"
+
+# ---------- Alohida bot: @Onatili_mockbot ----------
+[env.onatili]
+name = "onatili-usmonov"
+
+[env.onatili.vars]
+APP_URL = "https://onatili-usmonov.javohirusmonov1998.workers.dev/app/"
+FAN = "onatili"
+BOT_LINK = "https://t.me/Onatili_mockbot"
+
+[[env.onatili.durable_objects.bindings]]
+name = "DB"
+class_name = "Db"

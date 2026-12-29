@@ -4,7 +4,7 @@
 import { Db } from "./db.js";
 import { baho, soz } from "./esse.js";
 import { ustozJavob } from "./ai.js";
-import { autopost, yubor, yozaOladi, postKanal, FANLAR } from "./post.js";
+import { autopost, yubor, yozaOladi, postKanal, fanlar } from "./post.js";
 export { Db };
 const enc = new TextEncoder();
 
@@ -126,7 +126,7 @@ async function handleApi(request, env) {
     case "links": return reply({ list: await db.links(str(b.dir, 60)) });
     case "linkCounts": return reply({ list: await db.linkCounts(str(b.dir, 60)) });
     case "ustoz": {
-      const fan = ["tarix", "huquq", "tanqidiy"].includes(b.fan) ? b.fan : "";
+      const fan = ["tarix", "huquq", "tanqidiy", "onatili"].includes(b.fan) ? b.fan : "";
       const savol = str(b.savol, 700);
       if (!fan || !savol) return reply({ xato: "Savol yozing" });
       if (fans && !fans.includes(fan)) return reply({ xato: "Bu fan sizga ochilmagan" });
@@ -169,7 +169,8 @@ async function handleApi(request, env) {
   if (!admin) return reply({ xato: "Ruxsat yo'q" }, 403);
   switch (b.act) {
     case "post": {
-      const fan = Object.hasOwn(FANLAR, b.fan) ? b.fan : "tarix";
+      const fan = fanlar(env).includes(b.fan) ? b.fan : fanlar(env)[0];
+      if (!fan) return reply({ xato: "Bu botda viktorina bazasi yo'q" });
       let p = await db.post(fan);
       if (b.on !== undefined) {
         const soatlar = [...new Set((Array.isArray(b.soatlar) ? b.soatlar : []).map(Number))].sort((x, y) => x - y);
@@ -183,11 +184,12 @@ async function handleApi(request, env) {
       }
       const manzil = postKanal(env, fan, p.kanal);
       const yoqilgan = {};
-      for (const f of Object.keys(FANLAR)) yoqilgan[f] = (await db.post(f)).on;
+      for (const f of fanlar(env)) yoqilgan[f] = (await db.post(f)).on;
       return reply({ ...p, fan, yoqilgan, kanal: manzil, huquq: await yozaOladi(env, manzil) });
     }
     case "postSinov": {
-      const fan = Object.hasOwn(FANLAR, b.fan) ? b.fan : "tarix";
+      const fan = fanlar(env).includes(b.fan) ? b.fan : fanlar(env)[0];
+      if (!fan) return reply({ xato: "Bu botda viktorina bazasi yo'q" });
       const x = await yubor(env, fan, u.id, await db.postTartib(fan));
       return reply(x ? { xato: x } : { ok: true });
     }
@@ -250,6 +252,8 @@ export default {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Webhook kaliti berilmagan bo'lsa, bot tokenidan hosil qilinadi
+    const kalit = !env.BOT_TOKEN ? "" : env.KALIT || [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("webhook:" + env.BOT_TOKEN)))].map(x => x.toString(16).padStart(2, "0")).join("");
     if (url.pathname === "/api") {
       if (request.method !== "POST") return reply({ ok: false }, 405);
       return handleApi(request, env);
@@ -269,18 +273,19 @@ export default {
     })).json();
 
     const obuna = async id => {
+      if (!env.KANAL) return true;
       const r = await api("getChatMember", { chat_id: env.KANAL, user_id: id });
       if (!r.ok) return false; // bot kanalda admin bo'lmasa ham shu yerga tushadi
       const m = r.result;
       return ["creator", "administrator", "member"].includes(m.status) || (m.status === "restricted" && m.is_member);
     };
-    const link = () => "https://t.me/" + env.KANAL.replace("@", "");
+    const link = () => env.KANAL ? "https://t.me/" + env.KANAL.replace("@", "") : "";
 
     // Botni Telegramga ulaydi (o'rnatishdan keyin GitHub o'zi chaqiradi)
     if (url.pathname === "/setup") {
       // Ochiq qoldirilgan: faqat shu worker manzilini o'z kaliti bilan Telegramga ulaydi
-      if (!env.KALIT || !env.BOT_TOKEN) return new Response("BOT_TOKEN yoki KALIT yo'q", { status: 500 });
-      const r = await api("setWebhook", { url: url.origin, secret_token: env.KALIT, allowed_updates: ["message", "callback_query"] });
+      if (!kalit) return new Response("BOT_TOKEN yo'q", { status: 500 });
+      const r = await api("setWebhook", { url: url.origin, secret_token: kalit, allowed_updates: ["message", "callback_query"] });
       // Bot menyu tugmasi ham yangi manzilni ochadi
       if (env.APP_URL) r.menu = await api("setChatMenuButton", { menu_button: { type: "web_app", text: "Ilova", web_app: { url: env.APP_URL } } });
       return new Response(JSON.stringify(r));
@@ -297,8 +302,8 @@ export default {
       return reply({ ok: await obuna(u.id), narx: await store(env).narx(), kanal: link(), fans: isAdmin(env, u) ? null : await store(env).fansOf(u.id) });
     }
 
-    if (request.method !== "POST" || !env.KALIT ||
-        request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.KALIT) return new Response("OK");
+    if (request.method !== "POST" || !kalit ||
+        request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== kalit) return new Response("OK");
 
     const update = await request.json();
     const blocked = async from => !isAdmin(env, from) && (await store(env).lock(from.id)) === "blok";

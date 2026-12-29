@@ -1,5 +1,5 @@
 // AI ustoz javobi (Gemini)
-const FAN = { tarix: "tarix", huquq: "huquq", tanqidiy: "tanqidiy fikrlash" };
+const FAN = { tarix: "tarix", huquq: "huquq", tanqidiy: "tanqidiy fikrlash", onatili: "ona tili va adabiyot" };
 
 export async function ustozJavob(env, fan, savol, oldin, baza) {
   const tizim = `Siz "Usmonov sertifikat platformasi"dagi ${FAN[fan]} fani bo'yicha AI ustozsiz. O'quvchilar maktab yoshida.

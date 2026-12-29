@@ -6,18 +6,27 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fan: ["", "huquq", "tanqidiy", "onatili"]
     steps:
       - uses: actions/checkout@v4
       - uses: cloudflare/wrangler-action@v3
+        env:
+          BOT_FAN: ${{ matrix.fan }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 2b76dc5c74c7c7c91ae80d373096297d
           wranglerVersion: "4"
+          command: deploy --env="${{ matrix.fan }}"
       - name: Botni Telegramga ulash
+        if: matrix.fan == ''
         run: |
           sleep 20
           curl -sS --retry 3 --retry-all-errors https://holy-field-cdbd.javohirusmonov1998.workers.dev/setup
       - name: Ilova yangi manzilda ochilishini tekshirish
+        if: matrix.fan == ''
         run: |
           B=https://holy-field-cdbd.javohirusmonov1998.workers.dev
           for f in app/ app/index.html app/extra.js app/seriya.js app/tanqidiy.js app/tarix7_11.js app/pdf-royxat.json app/quiz/soni.json app/quiz/0.json app/img/kitob/tf1.jpg app/img/muqova/6.jpg app/img/muqova/j11.jpg; do
@@ -25,3 +34,14 @@ jobs:
           done
           F=$(cd pdf && find . -iname '*.pdf' | head -1 | cut -c3-)
           if [ -n "$F" ]; then curl -sSfI --retry 3 "$B/yukla/pdf/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$F")" | grep -iE "^(HTTP|content-)"; fi
+      # Alohida botlar: token hali qo'yilmagan bo'lsa ham o'rnatish to'xtamaydi
+      - name: Alohida botni ulash va tekshirish
+        if: matrix.fan != ''
+        run: |
+          B=https://${{ matrix.fan }}-usmonov.javohirusmonov1998.workers.dev
+          sleep 30
+          curl -sS --retry 3 --retry-all-errors "$B/setup" || true
+          echo
+          for f in app/ app/extra.js app/ustoz.js app/sozlama.js app/${{ matrix.fan }}.js; do
+            curl -sSfL --retry 8 --retry-all-errors -o /dev/null -w "%{http_code} %{size_download} $f\n" "$B/$f"
+          done

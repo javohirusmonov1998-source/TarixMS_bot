@@ -6,6 +6,8 @@ export const FANLAR = {
   huquq: { kanal: "@HUQUQCHI_USMONOV", belgi: "⚖️", tugma: "⚖️ Huquq testlari", matn: "Huquqdan koʻproq testlarni botda yeching: mavzulashgan testlar va reyting." },
   tanqidiy: { kanal: "@tanqidiy_test", belgi: "🧠", tugma: "🧠 Tanqidiy fikrlash testlari", matn: "Tanqidiy fikrlashdan koʻproq testlarni botda yeching: mavzulashgan testlar va reyting." }
 };
+// Alohida fan botida (env.FAN) faqat o'sha fan
+export const fanlar = env => Object.keys(FANLAR).filter(f => !env.FAN || f === env.FAN);
 const tg = async (env, method, body) => (await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/" + method,
   { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
 const fayl = async (env, yol) => (await env.ASSETS.fetch("https://assets.local/app/quiz/" + yol)).json();
@@ -28,7 +30,7 @@ export async function yubor(env, fan, chat, tartib, reklama = true) {
   if (!reklama) return "";
   const s = await tg(env, "sendMessage", {
     chat_id: chat, text: "📚 Har kuni yangi savol!\n\n" + f.matn + "\n\n✍️ Muallif: Javohir Usmonov",
-    reply_markup: { inline_keyboard: [[f.tugma, BOT_LINK], ...(f.qoshimcha || [])].map(([text, url]) => [{ text, url }]) }
+    reply_markup: { inline_keyboard: [[f.tugma, env.BOT_LINK || BOT_LINK], ...(f.qoshimcha || [])].map(([text, url]) => [{ text, url }]) }
   });
   return s.ok ? "" : s.description || "Xabar yuborilmadi";
 }
@@ -46,7 +48,7 @@ export const postKanal = (env, fan, saqlangan) => saqlangan || (fan === "tarix" 
 // Har soatda chaqiriladi; tanlangan soatlarda yuboradi (Toshkent, UTC+5)
 export async function autopost(env, db, now = Date.now()) {
   const t = new Date(now + 5 * 36e5), kun = t.toISOString().slice(0, 10), soat = t.getUTCHours();
-  for (const fan of Object.keys(FANLAR)) {
+  for (const fan of fanlar(env)) {
     const n = await db.postNavbat(fan, kun, soat);
     if (!n) continue;
     let xato;

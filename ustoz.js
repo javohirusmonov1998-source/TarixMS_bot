@@ -1,5 +1,5 @@
 // AI ustoz: savolga darslik bazasidan mos ma'lumot topib, serverdagi AI'ga yuboradi
-const USTOZ_FANLAR = ["tarix", "huquq", "tanqidiy"];
+const USTOZ_FANLAR = ["tarix", "huquq", "tanqidiy", "onatili"];
 const ustozChat = {};
 let ustozBand = false;
 
