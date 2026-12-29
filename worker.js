@@ -3,6 +3,7 @@
 // Ixtiyoriy: AI_KEY (Secret, Gemini API kaliti) - bo'lmasa esse ustozga yuboriladi; ADMIN (Text, username)
 import { Db } from "./db.js";
 import { baho, soz } from "./esse.js";
+import { autopost, yubor, huquqBor, postKanal } from "./post.js";
 export { Db };
 const enc = new TextEncoder();
 
@@ -151,6 +152,19 @@ async function handleApi(request, env) {
   }
   if (!admin) return reply({ xato: "Ruxsat yo'q" }, 403);
   switch (b.act) {
+    case "post": {
+      if (b.on !== undefined) {
+        const soat = parseInt(b.soat);
+        if (!(soat >= 6 && soat <= 22)) return reply({ xato: "Soat 6 dan 22 gacha" });
+        if (b.on && !(await huquqBor(env))) return reply({ xato: "Avval botni " + postKanal(env) + " kanaliga admin qiling (xabar yozish huquqi bilan)" });
+        await db.setPost(!!b.on, soat);
+      }
+      return reply({ ...(await db.post()), kanal: postKanal(env), huquq: await huquqBor(env) });
+    }
+    case "postSinov": {
+      const x = await yubor(env, u.id, await db.postTartib());
+      return reply(x ? { xato: x } : { ok: true });
+    }
     case "addLink": {
       const dir = str(b.dir, 60), title = str(b.title, 100), url = str(b.url, 300);
       if (!dir || !title || !/^https:\/\/\S+$/.test(url)) return reply({ xato: "Nom va https:// bilan boshlanadigan havola yozing" });
@@ -204,7 +218,10 @@ async function handleApi(request, env) {
 }
 
 export default {
-  async scheduled(event, env) { await store(env).reminders(); },
+  async scheduled(event, env) {
+    await store(env).reminders();
+    await autopost(env, store(env));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api") {

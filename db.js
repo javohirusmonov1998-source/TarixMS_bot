@@ -129,6 +129,20 @@ export class Db extends DurableObject {
     this.all("SELECT k,v FROM settings WHERE k LIKE 'narx:%'").forEach(r => p[r.k.slice(5)] = Number(r.v));
     return p;
   }
+  // ---------- Kanalga avtopost ----------
+  get(k) { const r = this.all("SELECT v FROM settings WHERE k=?", k)[0]; return r ? r.v : ""; }
+  put(k, v) { this.sql.exec("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", k, String(v)); }
+  post() { return { on: this.get("post:on") === "1", soat: Number(this.get("post:soat") || 18), kun: this.get("post:kun"), xato: this.get("post:xato") }; }
+  setPost(on, soat) { this.put("post:on", on ? 1 : 0); this.put("post:soat", soat); }
+  postTartib() { const n = Number(this.get("post:soni") || 0) + 1; this.put("post:soni", n); return n; }
+  // Vaqti kelgan bo'lsa navbat raqamini beradi va bugunni belgilaydi (ikki marta ketmaydi)
+  postNavbat(kun, soat) {
+    const p = this.post();
+    if (!p.on || p.kun === kun || soat < p.soat || soat > p.soat + 2) return null;
+    this.put("post:kun", kun);
+    return this.postTartib();
+  }
+  postXato(x) { this.put("post:xato", x); }
   setNarx(fan, sum) { this.sql.exec("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", "narx:" + fan, String(sum)); }
   // ---------- Test natijalari va faollik statistikasi ----------
   addResult(uid, r) { this.sql.exec("INSERT INTO results(uid,fan,kitob,nom,ok,total,ts) VALUES(?,?,?,?,?,?,?)", uid, r.fan, r.kitob, r.nom, r.ok, r.total, Date.now()); }

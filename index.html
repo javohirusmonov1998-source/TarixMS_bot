@@ -362,6 +362,7 @@ function home() {
   page(0, who, banner, el("h2", "", "Yo'nalishni tanlang"), tiles, quote(), seriyaKarta(), mashhurBlok(), fan !== "tanqidiy" ? cert : null, mockBtn, essayBtn, promo,
     left !== null && left >= 0 ? card(el("b", "", "📆 Imtihongacha " + left + " kun")) : null,
     isAdmin() ? item("👥 Foydalanuvchilar", "Bloklash va ochib berish", usersPage) : null,
+    isAdmin() ? item("📢 Kanalga avtopost", "Har kuni viktorina", () => postPage()) : null,
     isAdmin() ? item("💰 Narxlar", "Har bir fan narxini belgilash", () => narxPage()) : null,
     isAdmin() ? item("📊 Faollik statistikasi", "Kim, qaysi test, necha foiz", () => reportPage()) : null,
     item("🤝 Do'st taklif qiling", "7 ta faol do'st = 1 fan 30 kun bepul", invitePage),
@@ -748,6 +749,19 @@ function premium() {
     card(el("b", "", "Qanday ishlaydi?"), muted("1. Adminga yozib, fanni tanlaysiz."), muted("2. To'lov qilib, chekni yuborasiz."), muted("3. Admin fanni 30 kunga ochadi."),
       btn("✈️ Adminga yozish", "main wide", () => link("https://t.me/" + ADMIN))),
     card(el("b", "", "🤝 Do'st taklif qiling"), muted("7 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)));
+}
+async function postPage() {
+  const p = await api("post");
+  if (p.xato && p.kanal === undefined) return toast(p.xato);
+  const saqla = async (on, soat) => { const r = await api("post", { on, soat }); if (r.xato && r.kanal === undefined) return toast(r.xato); toast(r.on ? "Yoqildi: har kuni " + r.soat + ":00" : "Avtopost o'chiq"); postPage(); };
+  page(0, back(home), el("h1", "", "📢 Kanalga avtopost"), muted(p.kanal + " kanaliga har kuni bitta tarix viktorinasi va botga tugmali post tashlanadi."),
+    card(el("b", "", p.on ? "✅ Yoqilgan · har kuni " + p.soat + ":00" : "⏸ O'chirilgan"),
+      muted(p.huquq ? "Bot kanalga yozish huquqiga ega." : "⚠️ Botni kanalga admin qiling va «Xabar yozish» huquqini bering."),
+      p.xato ? muted("Oxirgi xato: " + p.xato) : null),
+    btn("👀 Menga namuna yuborish", "main wide", async () => { const r = await api("postSinov"); toast(r.xato || "Namuna botdagi chatingizga yuborildi"); }),
+    el("h2", "", "Qaysi soatda?"),
+    ...[9, 12, 18, 20].map(h => btn(h + ":00" + (p.on && p.soat === h ? " ✓" : ""), "opt wide", () => saqla(true, h))),
+    p.on ? btn("O'chirish", "opt wide", () => saqla(false, p.soat)) : null);
 }
 function narxPage() {
   page(4, back(premium), el("h1", "", "Narxlar"), muted("30 kunlik narx, so'mda. Bo'sh qoldirsangiz: «keyinroq e'lon qilinadi»."),

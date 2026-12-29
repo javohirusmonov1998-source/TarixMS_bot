@@ -8,3 +8,5 @@ cp -r img pdf public/app/
 find public -type f -size +25M -print -delete
 # PDF ro'yxati (GitHub Pages'da buni Jekyll tuzar edi)
 (cd public/app && python3 -c 'import os,json; print(json.dumps(sorted("/"+os.path.join(d,f) for d,_,fs in os.walk("pdf") for f in fs if f.lower().endswith(".pdf"))))' > pdf-royxat.json)
+# Kanal viktorinasi uchun savollar
+node quiz.cjs
