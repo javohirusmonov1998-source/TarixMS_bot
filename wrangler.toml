@@ -64,6 +64,8 @@ name = "onatili-usmonov"
 APP_URL = "https://onatili-usmonov.javohirusmonov1998.workers.dev/app/"
 FAN = "onatili"
 BOT_LINK = "https://t.me/Onatili_mockbot"
+KANAL = "@TARIXCHI_USMONOV"
+QOSHIMCHA_KANAL = "@HUQUQCHI_USMONOV"
 
 [[env.onatili.durable_objects.bindings]]
 name = "DB"
