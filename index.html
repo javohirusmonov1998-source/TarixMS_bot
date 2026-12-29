@@ -935,8 +935,8 @@ async function gate() {
   }
   if (r.yopiq) return locked(r.yopiq, r.id, r.ref);
   screen(el("h1", "", "Obuna bo'ling"),
-    card(r.xato || "Ilovadan foydalanish uchun kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
-    r.kanal ? btn("📢 Telegram kanal", "opt", () => tg && tg.openTelegramLink ? tg.openTelegramLink(r.kanal) : window.open(r.kanal)) : null,
+    card(r.xato || "Ilovadan foydalanish uchun quyidagi kanal(lar)ga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing."),
+    ...(r.kanallar || []).map(k => btn("📢 " + k.split("/").pop(), "opt", () => tg && tg.openTelegramLink ? tg.openTelegramLink(k) : window.open(k))),
     btn("✅ Tekshirish", "opt", gate));
 }
 </script>

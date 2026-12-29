@@ -272,14 +272,16 @@ export default {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body)
     })).json();
 
-    const obuna = async id => {
-      if (!env.KANAL) return true;
-      const r = await api("getChatMember", { chat_id: env.KANAL, user_id: id });
+    // Majburiy kanallar: KANAL va (bo'lsa) QOSHIMCHA_KANAL. Hammasiga a'zo bo'lish shart.
+    const kanallar = [env.KANAL, env.QOSHIMCHA_KANAL].filter(Boolean);
+    const azo = async (kanal, id) => {
+      const r = await api("getChatMember", { chat_id: kanal, user_id: id });
       if (!r.ok) return false; // bot kanalda admin bo'lmasa ham shu yerga tushadi
       const m = r.result;
       return ["creator", "administrator", "member"].includes(m.status) || (m.status === "restricted" && m.is_member);
     };
-    const link = () => env.KANAL ? "https://t.me/" + env.KANAL.replace("@", "") : "";
+    const obuna = async id => (await Promise.all(kanallar.map(k => azo(k, id)))).every(Boolean);
+    const links = () => kanallar.map(k => "https://t.me/" + k.replace("@", ""));
 
     // Botni Telegramga ulaydi (o'rnatishdan keyin GitHub o'zi chaqiradi)
     if (url.pathname === "/setup") {
@@ -299,7 +301,7 @@ export default {
       await store(env).seen(u);
       const yopiq = isAdmin(env, u) ? "" : await store(env).lock(u.id);
       if (yopiq) return reply({ ok: false, yopiq, narx: await store(env).narx(), id: u.id, ref: yopiq === "tugadi" ? await store(env).refInfo(u.id) : null });
-      return reply({ ok: await obuna(u.id), narx: await store(env).narx(), kanal: link(), fans: isAdmin(env, u) ? null : await store(env).fansOf(u.id) });
+      return reply({ ok: await obuna(u.id), narx: await store(env).narx(), kanal: links()[0] || "", kanallar: links(), fans: isAdmin(env, u) ? null : await store(env).fansOf(u.id) });
     }
 
     if (request.method !== "POST" || !kalit ||
@@ -317,7 +319,7 @@ export default {
     const cb = update.callback_query;
     if (cb && cb.data === "tekshir") {
       const ok = await obuna(cb.from.id);
-      await api("answerCallbackQuery", { callback_query_id: cb.id, show_alert: !ok, text: ok ? "Rahmat!" : "Siz hali kanalga obuna bo'lmagansiz." });
+      await api("answerCallbackQuery", { callback_query_id: cb.id, show_alert: !ok, text: ok ? "Rahmat!" : "Siz hali barcha kanallarga obuna bo'lmagansiz." });
       if (ok) await (await blocked(cb.from) ? stop(cb.from.id) : welcome(cb.from.id, cb.from.first_name));
       return new Response("OK");
     }
@@ -348,9 +350,9 @@ export default {
       if (await obuna(msg.from.id)) await welcome(msg.chat.id, msg.from.first_name);
       else await api("sendMessage", {
         chat_id: msg.chat.id,
-        text: "Botdan foydalanish uchun kanalimizga obuna bo'ling, so'ng «✅ Obuna bo'ldim — tekshirish» tugmasini bosing.",
+        text: "Botdan foydalanish uchun quyidagi kanal(lar)ga obuna bo'ling, so'ng «✅ Obuna bo'ldim — tekshirish» tugmasini bosing.",
         reply_markup: { inline_keyboard: [
-          [{ text: "📢 Telegram kanal", url: link() }],
+          ...links().map(url => [{ text: "📢 " + url.split("/").pop(), url }]),
           [{ text: "✅ Obuna bo'ldim — tekshirish", callback_data: "tekshir" }]
         ] }
       });
