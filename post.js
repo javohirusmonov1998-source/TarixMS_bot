@@ -1,10 +1,9 @@
 // Har fanning o'z kanaliga viktorina va botga taklif posti
 const BOT_LINK = "https://t.me/TarixMilliySertifikat_testbot";
 export const FANLAR = {
-  tarix: { kanal: "@TARIXCHI_USMONOV", belgi: "🏛", tugmalar: [["📚 Tarix milliy sertifikat testlari", BOT_LINK], ["🗓 Yilni top testlari", "https://t.me/Yilni_topbot"]],
-    qoshimcha: "\n\n🗓 Amaldagi 11 ta darslik boʻyicha Yil/Asr, Atamalar, Islohotlar, Kashfiyotlar va Poytaxtlar haqidagi testlar endi bitta platformada: @Yilni_topbot" },
-  huquq: { kanal: "@HUQUQCHI_USMONOV", belgi: "⚖️", tugmalar: [["⚖️ Huquq testlari", BOT_LINK]], qoshimcha: "" },
-  tanqidiy: { kanal: "@tanqidiy_test", belgi: "🧠", tugmalar: [["🧠 Tanqidiy fikrlash testlari", BOT_LINK]], qoshimcha: "" }
+  tarix: { kanal: "@TARIXCHI_USMONOV", belgi: "🏛", tugma: "📚 Tarix milliy sertifikat testlari", matn: "Tarixdan koʻproq testlarni botda yeching: mavzulashgan testlar, mock testlar va reyting." },
+  huquq: { kanal: "@HUQUQCHI_USMONOV", belgi: "⚖️", tugma: "⚖️ Huquq testlari", matn: "Huquqdan koʻproq testlarni botda yeching: mavzulashgan testlar va reyting." },
+  tanqidiy: { kanal: "@tanqidiy_test", belgi: "🧠", tugma: "🧠 Tanqidiy fikrlash testlari", matn: "Tanqidiy fikrlashdan koʻproq testlarni botda yeching: mavzulashgan testlar va reyting." }
 };
 const tg = async (env, method, body) => (await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/" + method,
   { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
@@ -27,8 +26,8 @@ export async function yubor(env, fan, chat, tartib, reklama = true) {
   if (!r.ok) return r.description || "Viktorina yuborilmadi";
   if (!reklama) return "";
   const s = await tg(env, "sendMessage", {
-    chat_id: chat, text: "📚 Har kuni yangi savol!\n\nKoʻproq testlarni botda yeching: mavzulashgan testlar, mock testlar va reyting." + f.qoshimcha + "\n\n✍️ Muallif: Javohir Usmonov",
-    reply_markup: { inline_keyboard: f.tugmalar.map(([text, url]) => [{ text, url }]) }
+    chat_id: chat, text: "📚 Har kuni yangi savol!\n\n" + f.matn + "\n\n✍️ Muallif: Javohir Usmonov",
+    reply_markup: { inline_keyboard: [[{ text: f.tugma, url: BOT_LINK }]] }
   });
   return s.ok ? "" : s.description || "Xabar yuborilmadi";
 }
