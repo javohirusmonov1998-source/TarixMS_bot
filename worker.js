@@ -166,7 +166,9 @@ async function handleApi(request, env) {
         p = await db.post(fan);
       }
       const manzil = postKanal(env, fan, p.kanal);
-      return reply({ ...p, fan, kanal: manzil, huquq: await yozaOladi(env, manzil) });
+      const yoqilgan = {};
+      for (const f of Object.keys(FANLAR)) yoqilgan[f] = (await db.post(f)).on;
+      return reply({ ...p, fan, yoqilgan, kanal: manzil, huquq: await yozaOladi(env, manzil) });
     }
     case "postSinov": {
       const fan = Object.hasOwn(FANLAR, b.fan) ? b.fan : "tarix";

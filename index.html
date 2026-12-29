@@ -764,12 +764,14 @@ async function postPage(fan = "tarix") {
   const nomlar = [["tarix", "🏛 Tarix"], ["huquq", "⚖️ Huquq"], ["tanqidiy", "🧠 Tanqidiy fikrlash"]];
   const kanal = input("@kanal_nomi", p.kanal);
   page(0, back(home), el("h1", "", "📢 Kanalga avtopost"), muted("Har fanning viktorinasi o'z kanaliga tushadi. Botga tugmali post har kanalda kuniga bir marta chiqadi."),
-    ...nomlar.map(([id, n]) => btn(n + (id === fan ? " ✓" : ""), "opt wide", () => postPage(id))),
+    muted("Uchala fanni ham yoqish mumkin. Har birini ustiga bosib, alohida yoqing."),
+    ...nomlar.map(([id, n]) => btn(n + " — " + ((p.yoqilgan || {})[id] ? "✅ yoqilgan" : "⏸ o'chiq"), id === fan ? "main wide" : "opt wide", () => postPage(id))),
+    el("h2", "", nomlar.find(x => x[0] === fan)[1]),
     card(el("b", "", p.on ? "✅ Yoqilgan · har kuni " + vaqtlar(p.soatlar) : "⏸ O'chirilgan"),
       muted("Kanal: " + p.kanal),
       muted(p.huquq ? "Bot kanalga yozish huquqiga ega." : "⚠️ Botni kanalga admin qiling va «Xabar yozish» huquqini bering."),
       p.xato ? muted("Oxirgi xato: " + p.xato) : null),
-    btn(p.on ? "⏸ O'chirish" : "▶️ Yoqish", "main wide", () => saqla(!p.on, p.soatlar)),
+    btn(p.on ? "⏸ Shu fanni o'chirish" : "▶️ Shu fanni yoqish", "main wide", () => saqla(!p.on, p.soatlar)),
     btn("👀 Menga namuna yuborish", "main wide", async () => { const r = await api("postSinov", { fan }); toast(r.xato || "Namuna botdagi chatingizga yuborildi"); }),
     el("h2", "", "Soatlar (3 tagacha)"),
     ...[8, 9, 12, 14, 16, 18, 20, 21].map(h => btn(h + ":00" + (p.soatlar.includes(h) ? " ✓" : ""), "opt wide", () => tanla(h))),
