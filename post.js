@@ -22,8 +22,11 @@ export async function yubor(env, chat, tartib, reklama = true) {
   if (!r.ok) return r.description || "Viktorina yuborilmadi";
   if (!reklama) return "";
   const s = await tg(env, "sendMessage", {
-    chat_id: chat, text: "📚 Har kuni yangi savol!\n\nKoʻproq testlarni botda yeching: mavzulashgan testlar, mock testlar va reyting.\n\n✍️ Muallif: Javohir Usmonov",
-    reply_markup: { inline_keyboard: [[{ text: "📚 Testlarni yechish", url: BOT_LINK }]] }
+    chat_id: chat, text: "📚 Har kuni yangi savol!\n\nKoʻproq testlarni botda yeching: mavzulashgan testlar, mock testlar va reyting.\n\n🗓 Amaldagi 11 ta darslik boʻyicha Yil/Asr, Atamalar, Islohotlar, Kashfiyotlar va Poytaxtlar haqidagi testlar endi bitta platformada: @Yilni_topbot\n\n✍️ Muallif: Javohir Usmonov",
+    reply_markup: { inline_keyboard: [
+      [{ text: "📚 Tarix milliy sertifikat testlari", url: BOT_LINK }],
+      [{ text: "🗓 Yilni top testlari", url: "https://t.me/Yilni_topbot" }]
+    ] }
   });
   return s.ok ? "" : s.description || "Xabar yuborilmadi";
 }
