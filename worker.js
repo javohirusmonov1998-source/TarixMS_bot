@@ -3,7 +3,7 @@
 // Ixtiyoriy: AI_KEY (Secret, Gemini API kaliti) - bo'lmasa esse ustozga yuboriladi; ADMIN (Text, username)
 import { Db } from "./db.js";
 import { baho, soz } from "./esse.js";
-import { autopost, yubor, huquqBor, postKanal } from "./post.js";
+import { autopost, yubor, yozaOladi, postKanal, FANLAR } from "./post.js";
 export { Db };
 const enc = new TextEncoder();
 
@@ -153,16 +153,24 @@ async function handleApi(request, env) {
   if (!admin) return reply({ xato: "Ruxsat yo'q" }, 403);
   switch (b.act) {
     case "post": {
+      const fan = Object.hasOwn(FANLAR, b.fan) ? b.fan : "tarix";
+      let p = await db.post(fan);
       if (b.on !== undefined) {
         const soatlar = [...new Set((Array.isArray(b.soatlar) ? b.soatlar : []).map(Number))].sort((x, y) => x - y);
         if (!soatlar.length || soatlar.length > 3 || !soatlar.every(h => Number.isInteger(h) && h >= 6 && h <= 22)) return reply({ xato: "1 tadan 3 tagacha soat tanlang" });
-        if (b.on && !(await huquqBor(env))) return reply({ xato: "Avval botni " + postKanal(env) + " kanaliga admin qiling (xabar yozish huquqi bilan)" });
-        await db.setPost(!!b.on, soatlar);
+        const kanal = b.kanal === undefined ? p.kanal : str(b.kanal, 40).replace(/^(https:\/\/)?t\.me\//, "@");
+        if (kanal && !/^@[A-Za-z0-9_]{4,32}$/.test(kanal)) return reply({ xato: "Kanalni @nomi ko'rinishida yozing" });
+        const manzil = postKanal(env, fan, kanal);
+        if (b.on && !(await yozaOladi(env, manzil))) return reply({ xato: "Avval botni " + manzil + " kanaliga admin qiling (xabar yozish huquqi bilan)" });
+        await db.setPost(fan, !!b.on, soatlar, kanal);
+        p = await db.post(fan);
       }
-      return reply({ ...(await db.post()), kanal: postKanal(env), huquq: await huquqBor(env) });
+      const manzil = postKanal(env, fan, p.kanal);
+      return reply({ ...p, fan, kanal: manzil, huquq: await yozaOladi(env, manzil) });
     }
     case "postSinov": {
-      const x = await yubor(env, u.id, await db.postTartib());
+      const fan = Object.hasOwn(FANLAR, b.fan) ? b.fan : "tarix";
+      const x = await yubor(env, fan, u.id, await db.postTartib(fan));
       return reply(x ? { xato: x } : { ok: true });
     }
     case "addLink": {

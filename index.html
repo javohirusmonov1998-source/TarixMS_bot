@@ -750,25 +750,30 @@ function premium() {
       btn("✈️ Adminga yozish", "main wide", () => link("https://t.me/" + ADMIN))),
     card(el("b", "", "🤝 Do'st taklif qiling"), muted("7 ta faol do'st = 1 ta fan 30 kun bepul."), btn("Taklif havolam", "main wide", invitePage)));
 }
-async function postPage() {
-  const p = await api("post");
+async function postPage(fan = "tarix") {
+  const p = await api("post", { fan });
   if (p.xato && p.kanal === undefined) return toast(p.xato);
   const vaqtlar = list => list.map(h => h + ":00").join(", ");
-  const saqla = async (on, soatlar) => { const r = await api("post", { on, soatlar }); if (r.xato && r.kanal === undefined) return toast(r.xato); toast(r.on ? "Yoqildi: " + vaqtlar(r.soatlar) : "Saqlandi. Avtopost o'chiq"); postPage(); };
+  const saqla = async (on, soatlar, kanal) => { const r = await api("post", { fan, on, soatlar, kanal }); if (r.xato && r.kanal === undefined) return toast(r.xato); toast(r.on ? "Yoqildi: " + vaqtlar(r.soatlar) : "Saqlandi. Avtopost o'chiq"); postPage(fan); };
   const tanla = h => {
     const bor = p.soatlar.includes(h), yangi = bor ? p.soatlar.filter(x => x !== h) : [...p.soatlar, h];
     if (!yangi.length) return toast("Kamida bitta soat qolsin");
     if (yangi.length > 3) return toast("3 tagacha. Avval bittasini olib tashlang");
     saqla(p.on, yangi);
   };
-  page(0, back(home), el("h1", "", "📢 Kanalga avtopost"), muted(p.kanal + " kanaliga tanlangan soatlarda tarix viktorinasi tashlanadi. Botga tugmali post kuniga bir marta chiqadi."),
+  const nomlar = [["tarix", "🏛 Tarix"], ["huquq", "⚖️ Huquq"], ["tanqidiy", "🧠 Tanqidiy fikrlash"]];
+  const kanal = input("@kanal_nomi", p.kanal);
+  page(0, back(home), el("h1", "", "📢 Kanalga avtopost"), muted("Har fanning viktorinasi o'z kanaliga tushadi. Botga tugmali post har kanalda kuniga bir marta chiqadi."),
+    ...nomlar.map(([id, n]) => btn(n + (id === fan ? " ✓" : ""), "opt wide", () => postPage(id))),
     card(el("b", "", p.on ? "✅ Yoqilgan · har kuni " + vaqtlar(p.soatlar) : "⏸ O'chirilgan"),
+      muted("Kanal: " + p.kanal),
       muted(p.huquq ? "Bot kanalga yozish huquqiga ega." : "⚠️ Botni kanalga admin qiling va «Xabar yozish» huquqini bering."),
       p.xato ? muted("Oxirgi xato: " + p.xato) : null),
-    btn("👀 Menga namuna yuborish", "main wide", async () => { const r = await api("postSinov"); toast(r.xato || "Namuna botdagi chatingizga yuborildi"); }),
+    btn(p.on ? "⏸ O'chirish" : "▶️ Yoqish", "main wide", () => saqla(!p.on, p.soatlar)),
+    btn("👀 Menga namuna yuborish", "main wide", async () => { const r = await api("postSinov", { fan }); toast(r.xato || "Namuna botdagi chatingizga yuborildi"); }),
     el("h2", "", "Soatlar (3 tagacha)"),
     ...[8, 9, 12, 14, 16, 18, 20, 21].map(h => btn(h + ":00" + (p.soatlar.includes(h) ? " ✓" : ""), "opt wide", () => tanla(h))),
-    btn(p.on ? "⏸ O'chirish" : "▶️ Yoqish", "main wide", () => saqla(!p.on, p.soatlar)));
+    el("h2", "", "Kanal manzili"), kanal, btn("Kanalni saqlash", "main wide", () => saqla(p.on, p.soatlar, kanal.value.trim())));
 }
 function narxPage() {
   page(4, back(premium), el("h1", "", "Narxlar"), muted("30 kunlik narx, so'mda. Bo'sh qoldirsangiz: «keyinroq e'lon qilinadi»."),

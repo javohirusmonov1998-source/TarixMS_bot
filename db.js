@@ -132,19 +132,25 @@ export class Db extends DurableObject {
   // ---------- Kanalga avtopost ----------
   get(k) { const r = this.all("SELECT v FROM settings WHERE k=?", k)[0]; return r ? r.v : ""; }
   put(k, v) { this.sql.exec("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", k, String(v)); }
-  post() { return { on: this.get("post:on") === "1", soatlar: (this.get("post:soatlar") || "9,14,20").split(",").map(Number), xato: this.get("post:xato") }; }
-  setPost(on, soatlar) { this.put("post:on", on ? 1 : 0); this.put("post:soatlar", soatlar.join(",")); }
-  postTartib() { const n = Number(this.get("post:soni") || 0) + 1; this.put("post:soni", n); return n; }
-  // Belgilangan soat bo'lsa navbat raqamini beradi (har soatga bir marta); taklif posti kuniga bir marta
-  postNavbat(kun, soat) {
-    const p = this.post(), vaqt = kun + ":" + soat;
-    if (!p.on || !p.soatlar.includes(soat) || this.get("post:kun") === vaqt) return null;
-    this.put("post:kun", vaqt);
-    const reklama = this.get("post:reklama") !== kun;
-    this.put("post:reklama", kun);
-    return { tartib: this.postTartib(), reklama };
+  pk(fan, nom) { return (fan === "tarix" ? "post:" : "post:" + fan + ":") + nom; }
+  post(fan) {
+    const g = nom => this.get(this.pk(fan, nom));
+    return { on: g("on") === "1", soatlar: (g("soatlar") || "9,14,20").split(",").map(Number), kanal: g("kanal"), xato: g("xato") };
   }
-  postXato(x) { this.put("post:xato", x); }
+  setPost(fan, on, soatlar, kanal) {
+    this.put(this.pk(fan, "on"), on ? 1 : 0); this.put(this.pk(fan, "soatlar"), soatlar.join(",")); this.put(this.pk(fan, "kanal"), kanal);
+  }
+  postTartib(fan) { const k = this.pk(fan, "soni"), n = Number(this.get(k) || 0) + 1; this.put(k, n); return n; }
+  // Belgilangan soat bo'lsa navbat raqamini beradi (har soatga bir marta); taklif posti kuniga bir marta
+  postNavbat(fan, kun, soat) {
+    const p = this.post(fan), vaqt = kun + ":" + soat, k = nom => this.pk(fan, nom);
+    if (!p.on || !p.soatlar.includes(soat) || this.get(k("kun")) === vaqt) return null;
+    this.put(k("kun"), vaqt);
+    const reklama = this.get(k("reklama")) !== kun;
+    this.put(k("reklama"), kun);
+    return { tartib: this.postTartib(fan), reklama, kanal: p.kanal };
+  }
+  postXato(fan, x) { this.put(this.pk(fan, "xato"), x); }
   setNarx(fan, sum) { this.sql.exec("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", "narx:" + fan, String(sum)); }
   // ---------- Test natijalari va faollik statistikasi ----------
   addResult(uid, r) { this.sql.exec("INSERT INTO results(uid,fan,kitob,nom,ok,total,ts) VALUES(?,?,?,?,?,?,?)", uid, r.fan, r.kitob, r.nom, r.ok, r.total, Date.now()); }
