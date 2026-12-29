@@ -3,7 +3,7 @@ import os, re, shutil, sys
 FAN = sys.argv[1]
 C = {
  "huquq": dict(nom="Usmonov Huquq", fan="Huquq", kanal="HUQUQCHI_USMONOV", bot="Huquq_Mockbot", data="huquq.js", sert="USMONOV HUQUQ",
-    quote='["Huquq — ezgulik va adolat san’ati.", "Selsiy"]'),
+    quote='["Huquq — ezgulik va adolat san’ati.", "Ulpian"]'),
  "onatili": dict(nom="Usmonov Ona tili", fan="Ona tili va adabiyot", kanal="TARIXCHI_USMONOV", bot="Onatili_mockbot", data="onatili.js", sert="USMONOV ONA TILI",
     quote='["Til — millatning ko’zgusidir.", "Xalq hikmati"]'),
  "tanqidiy": dict(nom="Usmonov Tanqidiy fikrlash", fan="Tanqidiy fikrlash", kanal="tanqidiy_test", bot="Tanqidiy_fikrlashbot", data="tanqidiy.js", sert="USMONOV TANQIDIY FIKRLASH",

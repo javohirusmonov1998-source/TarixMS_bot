@@ -47,7 +47,7 @@ function ustozPage(fanId = fan) {
     const oldin = chat.slice(-6);
     // Qisqa davom savollari uchun oldingi savol ham qidiruvga qo'shiladi
     const avval = [...chat].reverse().find(x => x.r === "u");
-    const baza = ustozMatn(top || ustozTop(fanId, savol + " " + (avval ? avval.t : "")));
+    const baza = ustozMatn(top || ustozTop(fanId, savol + " " + (avval ? avval.t : "") + " " + (oldin.length ? oldin[oldin.length - 1].t : "")));
     const yozuv = { r: "u", t: korinadi || savol };
     chat.push(yozuv); ustozBand = true; maydon.value = ""; chiz(); window.scrollTo(0, document.body.scrollHeight);
     const r = await api("ustoz", { fan: fanId, savol, oldin, baza });
