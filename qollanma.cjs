@@ -72,6 +72,19 @@ function xronologiya(manba, savollar, seed) {
   return out;
 }
 
+// Huquqiy vaziyat (kazus): darslik testidagi holat, javob izohi bilan
+function kazus(manba, testlar, seed) {
+  const r = rng(seed), out = [];
+  for (const [q, v, j, , izoh] of testlar) {
+    if (!izoh || q.length < 70 || !/^Vaziyat|[.!]\s+\S.*\?$/.test(q.trim()) || v.length !== 4) continue;
+    if ([...v, izoh].some(x => /\b[A-D]( va |\)|-variant)/.test(x))) continue;
+    const a = arala(v, r);
+    out.push(post("⚖️ <b>HUQUQIY VAZIYAT</b>", esc(q.replace(/^Vaziyat:\s*/, "")),
+      { matn: a.map((x, i) => "ABCD"[i] + ") " + esc(x)).join("\n"), javob: "ABCD"[a.indexOf(v[j])] }, "💡 " + esc(izoh), manba));
+  }
+  return out;
+}
+
 // mavzular: [manba, mavzu][]
 module.exports = function qollanmalar(fan, mavzular, vennlar) {
   const juft = (m) => m.savollar || (m.testlar || []).map(t => [t[0], t[1][t[2]]]);
@@ -81,8 +94,18 @@ module.exports = function qollanmalar(fan, mavzular, vennlar) {
     kitob.set(manba, (kitob.get(manba) || []).concat(juft(m)));
   });
   if (fan !== "tanqidiy") [...kitob].forEach(([manba, s], i) => xro.push(...xronologiya(manba, s, 5000 + i)));
-  const r = rng(77), ev = (fan === "tarix" ? vennlar : []).map((t, i) => venn(t, 300 + i));
+  const r = rng(77), ev = (fan === "tanqidiy" ? [] : vennlar).map((t, i) => venn(t, 300 + i));
   const a = arala(mos, r), b = arala(xro, r), out = [];
+  // Huquqda har to'rttadan biri Eyler-Venn (takrorlanib turadi), yana biri vaziyat
+  if (fan === "huquq") {
+    const kz = arala(mavzular.flatMap(([manba, m], i) => kazus(manba + ", " + String(m.nom || ""), m.testlar || [], 9000 + i)), r);
+    for (let i = 0; i < kz.length; i++) {
+      out.push(ev[i % ev.length], kz[i]);
+      if (a[i]) out.push(a[i]);
+      out.push(b.length && i % 2 ? b[(i >> 1) % b.length] : kz[(i + (kz.length >> 1)) % kz.length]);
+    }
+    return out.filter(x => x.length <= 3500);
+  }
   // Navbat: Eyler-Venn, moslashtirish, xronologiya, moslashtirish ...
   for (let i = 0, j = 0, k = 0; i < a.length;) {
     if (j < ev.length) out.push(ev[j++]);
