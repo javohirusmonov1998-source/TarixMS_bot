@@ -18,7 +18,8 @@ export async function yubor(env, fan, chat, tartib, reklama = true) {
   let qadam = 7919;
   const ekub = (a, b) => b ? ekub(b, a % b) : a;
   while (ekub(qadam, soni) !== 1) qadam++;
-  const n = (tartib * qadam) % soni;
+  // Alohida fan boti umumiy bot tashlagan savollarni qaytarmasligi uchun navbatni keyinroqdan boshlaydi
+  const n = ((tartib + (env.FAN ? 200 : 0)) * qadam) % soni;
   const [manba, q, variantlar, javob, izoh] = (await fayl(env, fan + "/" + Math.floor(n / 200) + ".json"))[n % 200];
   const v = variantlar.map((text, i) => ({ text, togri: i === javob }));
   for (let i = v.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; }

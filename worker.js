@@ -200,7 +200,11 @@ async function handleApi(request, env) {
     }
     case "delLink": await db.delLink(Number(b.id) || 0); return reply({ ok: true });
     case "stats": return reply(await db.stats());
-    case "users": return reply({ list: await db.userList() });
+    case "users": return reply({ list: await db.userList(), hammaga: await db.hammaga() });
+    case "hammaga": {
+      if (![0, 1, 3, 7, 30].includes(b.kun)) return reply({ xato: "Muddat noto'g'ri" });
+      return reply({ ok: true, hammaga: await db.setHammaga(b.kun) });
+    }
     case "report": return reply(await db.report(String(env.ADMIN || "Usmonov_Javohirbek"), [0, 1, 7, 30].includes(b.days) ? b.days : 0, Number(b.id) || 0));
     case "setNarx": {
       const sum = Number(b.sum);

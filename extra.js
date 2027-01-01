@@ -269,6 +269,23 @@ function usersPage() {
     const actions = u => isMe(u) ? [] : [muted("30 kunga ochish:"), fanRow(u), extend(u),
       u.access !== "open" ? btn("✅ Hamma fanni ochish", "opt", () => set(u, "open", "kirish ochilsinmi?")) : btn("↩️ Ochiqlikni bekor qilish", "opt", () => set(u, "", "ochiqlik bekor qilinsinmi?")),
       u.access !== "blocked" ? btn("🚫 Bloklash", "opt", () => set(u, "blocked", "bloklansinmi?")) : btn("🔓 Blokdan chiqarish", "opt", () => set(u, "", "blokdan chiqarilsinmi?"))];
+    // Hammaga birdaniga ochish (aksiya, bayram): muddat tugagach har kim o'z holatiga qaytadi
+    const ommaviy = el("div");
+    const ochHamma = async kun => {
+      if (!confirm(kun ? "HAMMAGA " + kun + " kunga barcha testlar ochilsinmi?" : "Hammaga ochiqlik to'xtatilsinmi?")) return;
+      const x = await api("hammaga", { kun });
+      if (x.xato) return toast(x.xato);
+      r.hammaga = x.hammaga; ommaviyChiz(); toast("Saqlandi ✅");
+    };
+    const ommaviyChiz = () => {
+      const row = el("div", "chips", ...[1, 3, 7, 30].map(k => btn(k + " kun", "", () => ochHamma(k))));
+      row.style.flexWrap = "wrap";
+      ommaviy.replaceChildren(card(el("b", "", "🎁 Hammaga birdaniga ochish"),
+        muted(r.hammaga ? "✅ Hozir hammaga ochiq: " + new Date(r.hammaga).toLocaleString("ru-RU", { timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "short" }) + " gacha"
+          : "Bosilgan muddatga barcha obunachilarga (yangilariga ham) ochiladi. Bloklanganlarga ochilmaydi."),
+        row, r.hammaga ? btn("⏹ To'xtatish", "opt wide", () => ochHamma(0)) : null));
+    };
+    ommaviyChiz();
     const draw = () => {
       const q = search.value.trim().toLowerCase();
       const list = r.list.filter(u => (!filter || holat(u) === filter) && (!q || [fio(u), u.name, u.username, u.region, u.district, u.status, u.goal, u.id].join(" ").toLowerCase().includes(q)));
@@ -287,7 +304,7 @@ function usersPage() {
     };
     search.oninput = () => { shown = 50; draw(); };
     draw();
-    return [found];
+    return [ommaviy, found];
   }));
 }
 function statsPage() {

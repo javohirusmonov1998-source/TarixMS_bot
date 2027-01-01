@@ -54,10 +54,14 @@ export class Db extends DurableObject {
     // Bepul 3 kun birinchi kirishdan boshlanadi (eski foydalanuvchilarda ham keyingi kirishidan)
     this.sql.exec("UPDATE users SET since=? WHERE id=? AND since IS NULL", Date.now(), u.id);
   }
+  // Admin hammaga birdaniga ochgan muddat (tugash vaqti) yoki 0
+  hammaga() { const t = Number(this.get("hammaga") || 0); return t > Date.now() ? t : 0; }
+  setHammaga(kun) { this.put("hammaga", kun ? Date.now() + kun * DAY : 0); return this.hammaga(); }
   // Kirish holati: "" ochiq, "blok" bloklangan, "tugadi" bepul 3 kun tugagan
   lock(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
     if (u.access === "blocked") return "blok";
+    if (this.hammaga()) return "";
     return u.access !== "open" && !u.fans && !this.rewards(id).length && Date.now() - u.since > TRIAL ? "tugadi" : "";
   }
   // Hozir amalda turgan muddatli fanlar (to'lov yoki taklif mukofoti)
@@ -83,7 +87,7 @@ export class Db extends DurableObject {
   // Ochiq fanlar: null - hammasi. Admin fan tanlagan bo'lsa, bepul muddatda ham faqat o'shalar
   fansOf(id) {
     const u = this.one("SELECT since,access,fans FROM users WHERE id=?", id);
-    if (u.access === "open") return null;
+    if (u.access === "open" || this.hammaga()) return null;
     // Admin ochgan fanlar ham, taklif mukofoti ham qo'shiladi; bepul muddatda (admin tanlamagan bo'lsa) hammasi
     const timed = this.rewards(id);
     if (!u.fans && !timed.some(r => r.src === "admin") && Date.now() - u.since <= TRIAL) return null;
