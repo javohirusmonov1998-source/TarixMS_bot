@@ -19,5 +19,8 @@ for (const [fan, mavzular] of Object.entries({ tarix, huquq, tanqidiy })) {
   fs.mkdirSync(dir, { recursive: true });
   for (let i = 0; i < all.length; i += 200) fs.writeFileSync(dir + "/" + i / 200 + ".json", JSON.stringify(all.slice(i, i + 200)));
   fs.writeFileSync(dir + "/soni.json", String(all.length));
-  console.log("quiz " + fan + ": " + all.length);
+  const q = require("./qollanma.cjs")(fan, mavzular, JSON.parse(fs.readFileSync("venn.json", "utf8")));
+  for (let i = 0; i < q.length; i += 50) fs.writeFileSync(dir + "/q" + i / 50 + ".json", JSON.stringify(q.slice(i, i + 50)));
+  fs.writeFileSync(dir + "/qsoni.json", String(q.length));
+  console.log("quiz " + fan + ": " + all.length + ", qollanma: " + q.length);
 }

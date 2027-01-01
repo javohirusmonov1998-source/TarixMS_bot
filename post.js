@@ -12,8 +12,35 @@ const tg = async (env, method, body) => (await fetch("https://api.telegram.org/b
   { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
 const fayl = async (env, yol) => (await env.ASSETS.fetch("https://assets.local/app/quiz/" + yol)).json();
 
+// Taklif posti: kuniga bir marta
+const taklif = async (env, f, chat) => {
+  const s = await tg(env, "sendMessage", {
+    chat_id: chat, text: "📚 Har kuni yangi savol!\n\n" + f.matn + "\n\n✍️ Muallif: Javohir Usmonov",
+    reply_markup: { inline_keyboard: [[f.tugma, env.BOT_LINK || BOT_LINK], ...(f.qoshimcha || [])].map(([text, url]) => [{ text, url }]) }
+  });
+  return s.ok ? "" : s.description || "Xabar yuborilmadi";
+};
+
+// Eyler-Venn, moslashtirish, xronologiya: javobi yashirin (spoyler) matnli post
+async function qollanma(env, fan, chat, tartib) {
+  const soni = await fayl(env, fan + "/qsoni.json");
+  const n = (tartib + (env.FAN ? 100 : 0)) % soni;
+  const text = (await fayl(env, fan + "/q" + Math.floor(n / 50) + ".json"))[n % 50];
+  const r = await tg(env, "sendMessage", { chat_id: chat, text, parse_mode: "HTML",
+    reply_markup: { inline_keyboard: [[{ text: "📚 Testlarni yechish", url: env.BOT_LINK || BOT_LINK }]] } });
+  return r.ok ? "" : r.description || "Qo'llanma yuborilmadi";
+}
+
 export async function yubor(env, fan, chat, tartib, reklama = true) {
-  const f = FANLAR[fan], soni = await fayl(env, fan + "/soni.json");
+  const f = FANLAR[fan];
+  // Qo'llanmasi yo'q fanda faqat viktorina
+  const bor = Number(await fayl(env, fan + "/qsoni.json")) > 0;
+  // Navbat almashib turadi: toq - viktorina, juft - qo'llanma
+  if (bor && tartib % 2 === 0) {
+    const x = await qollanma(env, fan, chat, tartib / 2 - 1);
+    return x || (reklama ? taklif(env, f, chat) : "");
+  }
+  const soni = await fayl(env, fan + "/soni.json");
   // Katta qadam: savollar aralash keladi va hammasi tugamaguncha takrorlanmaydi
   let qadam = 7919;
   const ekub = (a, b) => b ? ekub(b, a % b) : a;
@@ -28,12 +55,7 @@ export async function yubor(env, fan, chat, tartib, reklama = true) {
     type: "quiz", correct_option_ids: [v.findIndex(x => x.togri)], is_anonymous: true, ...(izoh ? { explanation: izoh } : {})
   });
   if (!r.ok) return r.description || "Viktorina yuborilmadi";
-  if (!reklama) return "";
-  const s = await tg(env, "sendMessage", {
-    chat_id: chat, text: "📚 Har kuni yangi savol!\n\n" + f.matn + "\n\n✍️ Muallif: Javohir Usmonov",
-    reply_markup: { inline_keyboard: [[f.tugma, env.BOT_LINK || BOT_LINK], ...(f.qoshimcha || [])].map(([text, url]) => [{ text, url }]) }
-  });
-  return s.ok ? "" : s.description || "Xabar yuborilmadi";
+  return reklama ? taklif(env, f, chat) : "";
 }
 
 // Bot kanalga post yoza oladimi
